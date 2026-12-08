@@ -80,3 +80,6 @@ docs/adr/0035-cadre-de-maintenance.md
 tools/maintenance
 # Les pages de mots hors des moteurs (ADR 0036) : stratégie de référencement
 docs/adr/0036-pages-de-mots-hors-des-moteurs.md
+# Un autre projet sur le serveur (ADR 0037) : sans rapport avec le site public, et le détail du durcissement
+docs/adr/0037-pas-de-cadeaux-sur-le-vps.md
+docs/PAS-DE-CADEAUX-VPS.md

@@ -28,6 +28,10 @@ Sur le serveur, tout vit dans `/opt/leflechoir` :
 └── lexicon/               le lexique curé (#118)
 ```
 
+`/opt/leflechoir` est en 750 : aucun autre compte du serveur n'y lit rien.
+
+**Un second projet partage le serveur** : « Pas de cadeaux ! », sous le compte `pdc`, avec Podman rootless et son propre tunnel. Ses plafonds de RAM, de CPU, de disque et de réseau l'empêchent de gêner Le Fléchoir comme de l'atteindre ([ADR 0037](adr/0037-pas-de-cadeaux-sur-le-vps.md), procédure : [PAS-DE-CADEAUX-VPS.md](PAS-DE-CADEAUX-VPS.md)). Il ne faut jamais ajouter `pdc` au groupe `docker`.
+
 ## Première mise en ligne, dans l'ordre
 
 Les sections suivantes détaillent chaque geste. 👤 marque ce qui demande l'auteur : un tableau de bord ou une autorisation dans le navigateur. Tout le reste se fait en ligne de commande, depuis le Mac.

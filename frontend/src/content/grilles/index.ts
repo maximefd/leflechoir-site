@@ -9,6 +9,20 @@ import type { GrilleJson } from "@/content/grilles/types";
 /** Les grilles publiées, de la plus récente à la plus ancienne. La première est l'horizon du stock. */
 export const GRILLES: { date: string; force?: number }[] = [
   // Décembre 2026 : le même format du téléphone, sans force annoncée
+  { date: "2026-12-26" },
+  { date: "2026-12-25" },
+  { date: "2026-12-24" },
+  { date: "2026-12-23" },
+  { date: "2026-12-22" },
+  { date: "2026-12-21" },
+  { date: "2026-12-20" },
+  { date: "2026-12-19" },
+  { date: "2026-12-18" },
+  { date: "2026-12-17" },
+  { date: "2026-12-16" },
+  { date: "2026-12-15" },
+  { date: "2026-12-14" },
+  { date: "2026-12-13" },
   { date: "2026-12-12" },
   { date: "2026-12-11" },
   { date: "2026-12-10" },
@@ -78,6 +92,20 @@ export const GRILLES: { date: string; force?: number }[] = [
 
 /** Le chargement d'une grille, à la demande : la page du jour ne paie pas pour toute la bibliothèque. */
 export const LOADERS: Record<string, () => Promise<{ default: GrilleJson }>> = {
+  "2026-12-26": () => import("./2026-12-26.json"),
+  "2026-12-25": () => import("./2026-12-25.json"),
+  "2026-12-24": () => import("./2026-12-24.json"),
+  "2026-12-23": () => import("./2026-12-23.json"),
+  "2026-12-22": () => import("./2026-12-22.json"),
+  "2026-12-21": () => import("./2026-12-21.json"),
+  "2026-12-20": () => import("./2026-12-20.json"),
+  "2026-12-19": () => import("./2026-12-19.json"),
+  "2026-12-18": () => import("./2026-12-18.json"),
+  "2026-12-17": () => import("./2026-12-17.json"),
+  "2026-12-16": () => import("./2026-12-16.json"),
+  "2026-12-15": () => import("./2026-12-15.json"),
+  "2026-12-14": () => import("./2026-12-14.json"),
+  "2026-12-13": () => import("./2026-12-13.json"),
   "2026-12-12": () => import("./2026-12-12.json"),
   "2026-12-11": () => import("./2026-12-11.json"),
   "2026-12-10": () => import("./2026-12-10.json"),

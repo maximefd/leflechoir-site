@@ -85,7 +85,7 @@ Merci de **ne pas ouvrir d'issue publique**. Écrivez à **securite@leflechoir.f
 
 ## Checklist de mise en production
 
-Vérifiée sur le serveur en service le 25/09/2026 : 13/14 (variables lues dans le conteneur, ports sondés de l'extérieur, cookies et CORS observés).
+Vérifiée sur le serveur en service le 25/09/2026 : 13/14 (variables lues dans le conteneur, ports sondés de l'extérieur, cookies et CORS observés) ; 14/14 le 24/11/2026 (HTTPS de `api.` sondé de l'extérieur).
 
 `docker-compose.prod.yml` ([PRODUCTION.md](PRODUCTION.md)) pose d'office `APP_ENV`, `CLIENT_IP_HEADER`, `TRUST_PROXY_HOPS`, gunicorn, `MAIL_BACKEND=smtp`, l'absence de `FLASK_DEBUG` et de port publié ; restent à vérifier sur le serveur.
 
@@ -101,7 +101,7 @@ Vérifiée sur le serveur en service le 25/09/2026 : 13/14 (variables lues dans 
 - [x] `SENTRY_DSN` (API) et `NEXT_PUBLIC_SENTRY_DSN` (build du frontend) renseignés, projet Sentry hébergé dans l'UE ; la page de confidentialité le mentionne
 - [x] `FLASK_DEBUG` absent
 - [x] `RATELIMIT_STORAGE_URI` vers Redis si plusieurs instances
-- [ ] HTTPS uniquement (fourni par Cloudflare) : le site redirige ; pour `api.`, activer *Always Use HTTPS* dans la zone
+- [x] HTTPS uniquement (fourni par Cloudflare) : le site et `api.` redirigent HTTP vers HTTPS (vérifié le 24/11/2026)
 - [x] `BACKUP_AGE_RECIPIENT` renseigné, clé privée **hors** du serveur ; sauvegarde nocturne copiée hors du serveur ; une restauration vérifiée (`make db-restore-check`)
 
 ---
@@ -130,8 +130,8 @@ Audit complet, essais compris : [AUDIT-SECURITE.md](AUDIT-SECURITE.md).
 | V8 — Effacement des données personnelles | ✅ |
 | V12 — Taille des requêtes limitée | ✅ |
 | V13 — Limitation de débit des API | ✅ (mémoire) |
-| V9 — TLS 1.2 au minimum | ⚠️ le site oui ; l'API accepte encore TLS 1.0 et 1.1 (*Minimum TLS Version* dans la zone) |
-| V9 — HTTPS uniquement | ⚠️ le site oui ; l'API répond aussi en HTTP (*Always Use HTTPS* dans la zone) |
+| V9 — TLS 1.2 au minimum | ✅ site et API (TLS 1.0 et 1.1 refusés, vérifié le 24/11/2026) |
+| V9 — HTTPS uniquement | ✅ site et API (HTTP redirigé, vérifié le 24/11/2026) |
 | V14 — En-têtes de sécurité HTTP | ✅ |
 | V14 — CORS restrictif | ✅ |
 | V14 — Dépendances surveillées | ✅ versions figées, `pip-audit` et `pnpm audit` en CI, Dependabot (pip, npm, GitHub Actions) |

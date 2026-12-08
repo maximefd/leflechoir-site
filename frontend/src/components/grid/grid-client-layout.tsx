@@ -17,6 +17,7 @@ import { DictionaryPicker } from "@/components/grid/dictionary-picker";
 import { SaveGrid, type SavedRef } from "@/components/grid/save-grid";
 import { loadLastGrid, storeLastGrid } from "@/lib/last-grid";
 import { readPreparedLink, type PreparedLink } from "@/lib/grille-api";
+import { wordProblem } from "@/lib/mots-saisis";
 import { mysteryProblem } from "@/lib/mystery";
 import { PRESETS } from "@/lib/tailles";
 
@@ -110,9 +111,11 @@ function FailureNotice({
   attempts,
   rate,
   hardest,
+  requiredCount,
 }: {
   error: ApiError;
   attempts: number;
+  requiredCount: number;
   rate: number | null;
   hardest: string | null;
 }) {
@@ -151,7 +154,12 @@ function FailureNotice({
       )}
 
       {data.reason === "timeout" && (
-        <p className="text-sm">Relance : chaque tentative suit un chemin différent.</p>
+        <p className="text-sm">
+          {requiredCount > MAX_REQUIRED_BY_DEFAULT
+            ? `Ta liste compte ${requiredCount} mots obligatoires : c'est beaucoup pour une seule grille. Garde « Obligatoire » ` +
+              "pour les plus importants ; les autres seront placés s'ils rentrent."
+            : "Relance : chaque tentative suit un chemin différent."}
+        </p>
       )}
 
       <RepeatedFailures attempts={attempts} rate={rate} hardest={hardest} />
@@ -365,7 +373,8 @@ export function GridClientLayout() {
       setLaunch(true);
     } else if (last) {
       if (last.size) setSizeFields({ width: String(last.size.width), height: String(last.size.height) });
-      setEntries(last.entries);
+      // Une liste gardée d'avant la vérification à la saisie peut contenir un mot que l'API refuse
+      setEntries(last.entries.filter((entry) => !wordProblem(entry.text)));
       setDictionaryIds(last.dictionaryIds);
       setGridData(last.grid);
       setSaved(last.saved);
@@ -665,6 +674,7 @@ export function GridClientLayout() {
               attempts={failures}
               rate={difficulty?.success_rate ?? null}
               hardest={difficulty?.hardest ?? null}
+              requiredCount={required.length}
             />
           )}
           {gridData && !isGenerating ? (

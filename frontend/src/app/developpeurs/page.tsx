@@ -42,7 +42,7 @@ const PARAMETRES = [
 ] as const;
 
 const QUOTAS = [
-  { qui: "Sans clé", minute: "2", jour: "20", mots: "800" },
+  { qui: "Sans clé", minute: "4", jour: "20", mots: "800" },
   { qui: "Avec une clé", minute: "6", jour: "300", mots: "12 000" },
 ] as const;
 

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Toggle } from "@/components/ui/toggle";
 import { Lock } from "lucide-react";
+import { isWordList, splitWords, wordProblem } from "@/lib/mots-saisis";
 
 export type WordEntry = {
   id: string;
@@ -27,17 +28,32 @@ export function WordList({ entries, onChange, disabled }: WordListProps) {
   const [draft, setDraft] = useState("");
   const [dragged, setDragged] = useState<number | null>(null);
 
-  const addWord = () => {
-    const text = draft.trim().toUpperCase();
-    if (!text) return;
-    if (entries.some((entry) => entry.text === text)) {
-      setDraft("");
-      return;
+  // Ce qui n'est pas entré dans la liste au dernier ajout, et pourquoi
+  const [problems, setProblems] = useState<{ word: string; problem: string }[]>([]);
+
+  /** Un mot, ou une liste collée : les bons entrent, les autres restent dans le champ, à corriger. */
+  const addWords = (typed: string) => {
+    const added: WordEntry[] = [];
+    const refused: string[] = [];
+    const found: typeof problems = [];
+    for (const word of splitWords(typed)) {
+      const text = word.toUpperCase();
+      if ([...entries, ...added].some((entry) => entry.text === text)) continue;
+      const problem = wordProblem(text);
+      if (problem) {
+        refused.push(word);
+        found.push({ word, problem });
+      } else if (entries.length + added.length >= MAX_WORDS) {
+        found.push({ word, problem: `laissé de côté, la liste s'arrête à ${MAX_WORDS} mots.` });
+      } else {
+        // Souhaité le temps d'estimer : l'écran décide ensuite s'il peut le rendre obligatoire sans trop
+        // faire baisser les chances de la grille (voir GridClientLayout)
+        added.push({ id: `${text}-${Date.now()}`, text, required: false, pending: true });
+      }
     }
-    // Souhaité le temps d'estimer : l'écran décide ensuite s'il peut le rendre obligatoire sans trop
-    // faire baisser les chances de la grille (voir GridClientLayout)
-    onChange([...entries, { id: `${text}-${Date.now()}`, text, required: false, pending: true }]);
-    setDraft("");
+    if (added.length) onChange([...entries, ...added]);
+    setDraft(refused.join(", "));
+    setProblems(found);
   };
 
   const move = (from: number, to: number) => {
@@ -60,28 +76,51 @@ export function WordList({ entries, onChange, disabled }: WordListProps) {
       <div className="flex gap-2">
         <Input
           value={draft}
-          disabled={disabled || entries.length >= MAX_WORDS}
+          disabled={disabled || (entries.length >= MAX_WORDS && !draft)}
           placeholder="Un mot à placer (ex : PORTE)"
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setProblems([]);
+          }}
+          onPaste={(event) => {
+            // Un champ d'une ligne avale les retours à la ligne : une liste collée deviendrait un seul mot
+            const pasted = event.clipboardData.getData("text");
+            if (!isWordList(pasted)) return;
+            event.preventDefault();
+            const { value, selectionStart, selectionEnd } = event.currentTarget;
+            addWords(value.slice(0, selectionStart ?? value.length) + pasted + value.slice(selectionEnd ?? value.length));
+          }}
           onKeyDown={(event) => {
             // Entrée et Tab ajoutent le mot et laissent le curseur en place : on tape sa liste
             // d'une traite. Tab sur un champ vide reprend son rôle habituel et quitte le champ.
             if (event.key === "Enter" || (event.key === "Tab" && !event.shiftKey && draft.trim())) {
               event.preventDefault();
-              addWord();
+              addWords(draft);
             }
           }}
           aria-label="Mot à placer dans la grille"
+          aria-invalid={problems.length > 0}
+          aria-describedby={problems.length > 0 ? "mots-refuses" : undefined}
         />
-        <Button type="button" onClick={addWord} disabled={disabled || !draft.trim()}>
+        <Button type="button" onClick={() => addWords(draft)} disabled={disabled || !draft.trim()}>
           Ajouter
         </Button>
       </div>
 
+      {problems.length > 0 && (
+        <ul id="mots-refuses" role="alert" className="space-y-1 text-sm text-destructive">
+          {problems.map(({ word, problem }, index) => (
+            <li key={`${index}-${word}`} className="break-words">
+              <span className="font-semibold">{word.length > 40 ? `${word.slice(0, 40)}…` : word}</span> : {problem}
+            </li>
+          ))}
+        </ul>
+      )}
+
       {entries.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           Le moteur essaiera de les placer. <kbd className="rounded border px-1">Entrée</kbd> pour
-          enchaîner les mots.
+          enchaîner les mots, ou colle une liste séparée par des virgules.
         </p>
       ) : (
         <ul className="space-y-2">

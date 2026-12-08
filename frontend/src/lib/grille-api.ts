@@ -1,3 +1,4 @@
+import { wordProblem } from "@/lib/mots-saisis";
 import { tailleNommee } from "@/lib/tailles";
 import type { MiniGridSpec } from "@/lib/mini-grid";
 
@@ -140,7 +141,7 @@ export function readPreparedLink(search: string): PreparedLink | null {
   const ignored: string[] = [];
   const words: string[] = [];
   for (const item of (values.get("mots") ?? values.get("words") ?? "").split(/[,;\n]+/)) {
-    const text = item.trim();
+    const text = item.normalize("NFC").trim();
     if (!text) continue;
     const glued = /^([a-zA-Z]+)\s*=\s*(.*)$/.exec(text);
     if (glued && KEYS.includes(glued[1].toLowerCase())) {
@@ -149,7 +150,7 @@ export function readPreparedLink(search: string): PreparedLink | null {
       if (!values.has(key) || !values.get(key)) values.set(key, glued[2]);
       continue;
     }
-    if (/^[\p{L}][\p{L}'’ -]{0,38}[\p{L}]$/u.test(text)) {
+    if (!wordProblem(text.toUpperCase())) {
       words.push(text);
     } else {
       ignored.push(text);

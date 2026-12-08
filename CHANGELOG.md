@@ -4,7 +4,18 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 
 ## [Non publié]
 
+### Corrigé
+- **Un mot refusé se voit dès la saisie** (le 07/12/2026, quatorze générations de suite refusées pour un texte trop
+  long, sans dire lequel) :
+  - sur `/grid`, un mot de plus de 30 caractères, d'une seule lettre ou avec des chiffres n'entre plus dans la liste :
+    il reste dans le champ, avec la raison ;
+  - une liste collée (virgules, points-virgules, tabulations, retours à la ligne) est découpée en mots ;
+  - le lien préparé et la dernière demande gardée dans le navigateur suivent les mêmes règles ;
+  - quand le temps manque avec plus de trois mots obligatoires, le message conseille d'en passer en souhaités.
+
 ### Modifié
+- **L'API sans clé : 4 grilles par minute au lieu de 2** (le 04/12/2026, un appelant arrêté à sa troisième grille). Le
+  plafond du jour ne change pas (20 grilles et 800 mots par adresse, 500 grilles pour tous).
 - **L'accueil mène au connecteur et à l'API** (23/11/2026 : les assistants ne trouvaient `/mots-fleches-ia` et
   `/developpeurs` que par le pied de page) :
   - une ligne discrète, dans le contenu de l'accueil, mène aux deux pages ;
@@ -26,10 +37,13 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
   `/jouer` gardent aussi la date de leur contenu. `/mots-fleches-ia` rejoint les pages principales (priorité 0,8).
 
 ### Sécurité
+- **DOMPurify 3.5** (tiré par jspdf, pour l'export PDF) : deux failles relevées par `pnpm audit` (GHSA-hrxw-jjj6-2g2j,
+  haute, et GHSA-qm7q-q8h9-jg8q).
 - **Next.js 15.5.29** (et `eslint-config-next`) : trois failles modérées de 15.5.28 (GHSA-pc58-hwjq-p385 et deux
   autres), relevées par `pnpm audit`.
 
 ### Ajouté
+- **Un second projet sur le VPS, isolé** ([ADR 0037](docs/adr/0037-pas-de-cadeaux-sur-le-vps.md), procédure [PAS-DE-CADEAUX-VPS.md](docs/PAS-DE-CADEAUX-VPS.md)) : « Pas de cadeaux ! » tourne sous un compte `pdc` sans droits, avec Podman rootless et son propre tunnel, sans aucun port ouvert. Il est plafonné à 1 Go de RAM, 1 CPU et 8 Go de disque, et ne peut joindre ni les conteneurs de Le Fléchoir ni les services locaux. `/opt/leflechoir` passe en 750. Ces deux documents restent dans le dépôt privé.
 - **`make maintenance-serveur`** (ADR 0035) : l'état du serveur pour la séance de maintenance, en lecture seule et en
   une connexion (version, sauvegarde, machine, minuteur, usage, totaux SEO, administrateurs, clés de l'API) ; le
   script part sur l'entrée standard, sans déploiement. La séance planifiée finit par une notification.
@@ -46,6 +60,8 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
   transmet les retours et essaie ; six critères pour reconnaître une évolution ; trois niveaux d'urgence ; un message
   le mardi soir et un bilan par mois ; sept rituels dans `docs/maintenance/rituels.csv`, leur journal en ajout seul, et
   `make maintenance` (ce qui est dû, stock de grilles du jour), `make maintenance-fait`, `make maintenance-bilan`.
+- **Les grilles du jour du 13 au 26 décembre**, au format du téléphone (6 × 9, 6 × 10), sans force annoncée ; trois
+  à mot mystère (HIVER pour le solstice, CADEAU, NOEL). Le stock court jusqu'au 26 décembre.
 - **Les grilles du jour du 29 novembre au 12 décembre**, au format du téléphone (6 × 9, 6 × 10), sans force annoncée ;
   cinq à mot mystère (SAPIN, TELETHON, NICOLAS pour la Saint-Nicolas, LUMIERES pour la fête de Lyon, NEIGE). Le stock
   court jusqu'au 12 décembre.

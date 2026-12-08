@@ -88,7 +88,8 @@ DEFAULT_SETTINGS = dict(
     API_KEY_PER_MINUTE=6,
     API_KEY_PER_DAY=300,
     API_KEY_WORDS_PER_DAY=12000,
-    API_ANON_PER_MINUTE=2,
+    # 4 et non 2 (08/12/2026) : qui découvre l'API essaie deux ou trois réglages de suite ; le jour borne le volume
+    API_ANON_PER_MINUTE=4,
     API_ANON_PER_DAY=20,
     API_ANON_WORDS_PER_DAY=800,
     # Plafonds de tout le service par 24 heures, qui bornent le coût total

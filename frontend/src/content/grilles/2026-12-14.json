@@ -1,0 +1,1012 @@
+{
+  "date": "2026-12-14",
+  "request": {
+    "size": {
+      "width": 6,
+      "height": 10
+    },
+    "seed": 264214,
+    "quality": "best",
+    "geometry": "sur_mesure",
+    "frequency_mode": "exact"
+  },
+  "response": {
+    "grid": {
+      "cells": [
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "char": "Z",
+          "is_black": false,
+          "x": 1,
+          "y": 0
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 2,
+          "y": 0
+        },
+        {
+          "char": "A",
+          "is_black": false,
+          "x": 3,
+          "y": 0
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 4,
+          "y": 0
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 5,
+          "y": 0
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 0,
+          "y": 1
+        },
+        {
+          "char": "O",
+          "is_black": false,
+          "x": 1,
+          "y": 1
+        },
+        {
+          "char": "L",
+          "is_black": false,
+          "x": 2,
+          "y": 1
+        },
+        {
+          "char": "I",
+          "is_black": false,
+          "x": 3,
+          "y": 1
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 4,
+          "y": 1
+        },
+        {
+          "char": "N",
+          "is_black": false,
+          "x": 5,
+          "y": 1
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 2
+        },
+        {
+          "char": "O",
+          "is_black": false,
+          "x": 1,
+          "y": 2
+        },
+        {
+          "char": "U",
+          "is_black": false,
+          "x": 2,
+          "y": 2
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 3,
+          "y": 2
+        },
+        {
+          "char": "S",
+          "is_black": false,
+          "x": 4,
+          "y": 2
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 5,
+          "y": 2
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 0,
+          "y": 3
+        },
+        {
+          "char": "S",
+          "is_black": false,
+          "x": 1,
+          "y": 3
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 2,
+          "y": 3
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 3,
+          "y": 3
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 4,
+          "y": 3
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 5,
+          "y": 3
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 4
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 1,
+          "y": 4
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 2,
+          "y": 4
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 3,
+          "y": 4
+        },
+        {
+          "char": "A",
+          "is_black": false,
+          "x": 4,
+          "y": 4
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 5,
+          "y": 4
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 0,
+          "y": 5
+        },
+        {
+          "char": "C",
+          "is_black": false,
+          "x": 1,
+          "y": 5
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 2,
+          "y": 5
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 3,
+          "y": 5
+        },
+        {
+          "char": "M",
+          "is_black": false,
+          "x": 4,
+          "y": 5
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 5,
+          "y": 5
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 6
+        },
+        {
+          "char": "A",
+          "is_black": false,
+          "x": 1,
+          "y": 6
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 2,
+          "y": 6
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 3,
+          "y": 6
+        },
+        {
+          "char": "I",
+          "is_black": false,
+          "x": 4,
+          "y": 6
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 5,
+          "y": 6
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 0,
+          "y": 7
+        },
+        {
+          "char": "I",
+          "is_black": false,
+          "x": 1,
+          "y": 7
+        },
+        {
+          "char": "S",
+          "is_black": false,
+          "x": 2,
+          "y": 7
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 3,
+          "y": 7
+        },
+        {
+          "char": "N",
+          "is_black": false,
+          "x": 4,
+          "y": 7
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 5,
+          "y": 7
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 8
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 1,
+          "y": 8
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 2,
+          "y": 8
+        },
+        {
+          "char": "C",
+          "is_black": false,
+          "x": 3,
+          "y": 8
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 4,
+          "y": 8
+        },
+        {
+          "char": "L",
+          "is_black": false,
+          "x": 5,
+          "y": 8
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 0,
+          "y": 9
+        },
+        {
+          "char": "N",
+          "is_black": false,
+          "x": 1,
+          "y": 9
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 2,
+          "y": 9
+        },
+        {
+          "char": "I",
+          "is_black": false,
+          "x": 3,
+          "y": 9
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 4,
+          "y": 9
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 5,
+          "y": 9
+        }
+      ],
+      "clues": [
+        {
+          "arrow": "coudee_droite_bas",
+          "cell_x": 0,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "right",
+          "length": 4,
+          "slot_id": 0,
+          "text": "ZOOS",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "arrow": "coudee_droite_bas",
+          "cell_x": 2,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "right",
+          "length": 3,
+          "slot_id": 1,
+          "text": "AIE",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "arrow": "coudee_droite_bas",
+          "cell_x": 4,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "right",
+          "length": 7,
+          "slot_id": 2,
+          "text": "ENTETEE",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 0,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 6,
+          "slot_id": 3,
+          "text": "EOLIEN",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 2,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 5,
+          "slot_id": 4,
+          "text": "LUTER",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 4,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 9,
+          "slot_id": 5,
+          "text": "ESTAMINET",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 0,
+          "cell_y": 2,
+          "direction": "across",
+          "exit": "right",
+          "length": 5,
+          "slot_id": 6,
+          "text": "OUEST",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 2,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 3,
+          "slot_id": 7,
+          "text": "EST",
+          "x": 0,
+          "y": 3
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 3,
+          "cell_y": 3,
+          "direction": "across",
+          "exit": "right",
+          "length": 2,
+          "slot_id": 8,
+          "text": "TE",
+          "x": 4,
+          "y": 3
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 1,
+          "cell_y": 4,
+          "direction": "across",
+          "exit": "right",
+          "length": 4,
+          "slot_id": 9,
+          "text": "ETAT",
+          "x": 2,
+          "y": 4
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 3,
+          "cell_y": 3,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 3,
+          "slot_id": 10,
+          "text": "TER",
+          "x": 3,
+          "y": 4
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 4,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 6,
+          "slot_id": 11,
+          "text": "ECREME",
+          "x": 0,
+          "y": 5
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 1,
+          "cell_y": 4,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 5,
+          "slot_id": 12,
+          "text": "CAIRN",
+          "x": 1,
+          "y": 5
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 2,
+          "cell_y": 6,
+          "direction": "across",
+          "exit": "right",
+          "length": 3,
+          "slot_id": 13,
+          "text": "RIE",
+          "x": 3,
+          "y": 6
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 6,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 3,
+          "slot_id": 14,
+          "text": "RIS",
+          "x": 0,
+          "y": 7
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 2,
+          "cell_y": 6,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 3,
+          "slot_id": 15,
+          "text": "SET",
+          "x": 2,
+          "y": 7
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 0,
+          "cell_y": 8,
+          "direction": "across",
+          "exit": "right",
+          "length": 5,
+          "slot_id": 16,
+          "text": "RECEL",
+          "x": 1,
+          "y": 8
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 3,
+          "cell_y": 7,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 2,
+          "slot_id": 17,
+          "text": "CI",
+          "x": 3,
+          "y": 8
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 5,
+          "cell_y": 7,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 2,
+          "slot_id": 18,
+          "text": "LE",
+          "x": 5,
+          "y": 8
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 8,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 6,
+          "slot_id": 19,
+          "text": "ENTITE",
+          "x": 0,
+          "y": 9
+        }
+      ],
+      "fill_ratio": 1.0,
+      "geometry": "sur_mesure",
+      "height": 10,
+      "layout": "sur-mesure",
+      "must_words": [],
+      "seed": 264214,
+      "statistics": {
+        "attempts": 1,
+        "cache_stats": {
+          "hits": 0,
+          "misses": 0
+        },
+        "metrics": {
+          "backtracks": 0,
+          "cache_hits": 0,
+          "cache_misses": 0,
+          "candidates_tested": 28,
+          "fc_checks": 28,
+          "fc_skips": 8,
+          "recursive_calls": 23,
+          "repairs": 2
+        },
+        "placement_history": [
+          {
+            "direction": "down",
+            "length": 3,
+            "order": 1,
+            "score": 30,
+            "slot_id": 1,
+            "word": "AIE"
+          },
+          {
+            "direction": "across",
+            "length": 3,
+            "order": 2,
+            "score": 28,
+            "slot_id": 7,
+            "word": "EST"
+          },
+          {
+            "direction": "down",
+            "length": 4,
+            "order": 3,
+            "score": 21,
+            "slot_id": 0,
+            "word": "ZOOS"
+          },
+          {
+            "direction": "across",
+            "length": 6,
+            "order": 4,
+            "score": 53,
+            "slot_id": 3,
+            "word": "EOLIEN"
+          },
+          {
+            "direction": "down",
+            "length": 5,
+            "order": 5,
+            "score": 40,
+            "slot_id": 4,
+            "word": "LUTER"
+          },
+          {
+            "direction": "across",
+            "length": 5,
+            "order": 6,
+            "score": 40,
+            "slot_id": 6,
+            "word": "OUEST"
+          },
+          {
+            "direction": "down",
+            "length": 7,
+            "order": 7,
+            "score": 73,
+            "slot_id": 2,
+            "word": "ENTETEE"
+          },
+          {
+            "direction": "across",
+            "length": 4,
+            "order": 8,
+            "score": 36,
+            "slot_id": 9,
+            "word": "ETAT"
+          },
+          {
+            "direction": "across",
+            "length": 3,
+            "order": 9,
+            "score": 29,
+            "slot_id": 13,
+            "word": "RIE"
+          },
+          {
+            "direction": "down",
+            "length": 3,
+            "order": 10,
+            "score": 28,
+            "slot_id": 10,
+            "word": "TER"
+          },
+          {
+            "direction": "across",
+            "length": 3,
+            "order": 11,
+            "score": 24,
+            "slot_id": 14,
+            "word": "RIS"
+          },
+          {
+            "direction": "across",
+            "length": 6,
+            "order": 12,
+            "score": 52,
+            "slot_id": 11,
+            "word": "ECREME"
+          },
+          {
+            "direction": "down",
+            "length": 2,
+            "order": 13,
+            "score": 10,
+            "slot_id": 17,
+            "word": "CI"
+          },
+          {
+            "direction": "down",
+            "length": 5,
+            "order": 14,
+            "score": 34,
+            "slot_id": 12,
+            "word": "CAIRN"
+          },
+          {
+            "direction": "down",
+            "length": 9,
+            "order": 15,
+            "score": 75,
+            "slot_id": 5,
+            "word": "ESTAMINET"
+          },
+          {
+            "direction": "across",
+            "length": 6,
+            "order": 16,
+            "score": 55,
+            "slot_id": 19,
+            "word": "ENTITE"
+          },
+          {
+            "direction": "down",
+            "length": 3,
+            "order": 17,
+            "score": 28,
+            "slot_id": 15,
+            "word": "SET"
+          },
+          {
+            "direction": "across",
+            "length": 5,
+            "order": 18,
+            "score": 42,
+            "slot_id": 16,
+            "word": "RECEL"
+          },
+          {
+            "direction": "down",
+            "length": 2,
+            "order": 19,
+            "score": 19,
+            "slot_id": 18,
+            "word": "LE"
+          },
+          {
+            "direction": "across",
+            "length": 2,
+            "order": 20,
+            "score": 20,
+            "slot_id": 8,
+            "word": "TE"
+          }
+        ]
+      },
+      "width": 6,
+      "wish_ratio": 0.0,
+      "words": [
+        {
+          "direction": "down",
+          "id": 0,
+          "score": 21,
+          "source": "common",
+          "text": "ZOOS",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "direction": "down",
+          "id": 1,
+          "score": 30,
+          "source": "common",
+          "text": "AIE",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "direction": "down",
+          "id": 2,
+          "score": 73,
+          "source": "common",
+          "text": "ENTETEE",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "direction": "across",
+          "id": 3,
+          "score": 53,
+          "source": "common",
+          "text": "EOLIEN",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "direction": "down",
+          "id": 4,
+          "score": 40,
+          "source": "common",
+          "text": "LUTER",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "direction": "down",
+          "id": 5,
+          "score": 75,
+          "source": "common",
+          "text": "ESTAMINET",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "direction": "across",
+          "id": 6,
+          "score": 40,
+          "source": "common",
+          "text": "OUEST",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "direction": "across",
+          "id": 7,
+          "score": 28,
+          "source": "common",
+          "text": "EST",
+          "x": 0,
+          "y": 3
+        },
+        {
+          "direction": "across",
+          "id": 8,
+          "score": 20,
+          "source": "common",
+          "text": "TE",
+          "x": 4,
+          "y": 3
+        },
+        {
+          "direction": "across",
+          "id": 9,
+          "score": 36,
+          "source": "common",
+          "text": "ETAT",
+          "x": 2,
+          "y": 4
+        },
+        {
+          "direction": "down",
+          "id": 10,
+          "score": 28,
+          "source": "common",
+          "text": "TER",
+          "x": 3,
+          "y": 4
+        },
+        {
+          "direction": "across",
+          "id": 11,
+          "score": 52,
+          "source": "common",
+          "text": "ECREME",
+          "x": 0,
+          "y": 5
+        },
+        {
+          "direction": "down",
+          "id": 12,
+          "score": 34,
+          "source": "common",
+          "text": "CAIRN",
+          "x": 1,
+          "y": 5
+        },
+        {
+          "direction": "across",
+          "id": 13,
+          "score": 29,
+          "source": "common",
+          "text": "RIE",
+          "x": 3,
+          "y": 6
+        },
+        {
+          "direction": "across",
+          "id": 14,
+          "score": 24,
+          "source": "common",
+          "text": "RIS",
+          "x": 0,
+          "y": 7
+        },
+        {
+          "direction": "down",
+          "id": 15,
+          "score": 28,
+          "source": "common",
+          "text": "SET",
+          "x": 2,
+          "y": 7
+        },
+        {
+          "direction": "across",
+          "id": 16,
+          "score": 42,
+          "source": "common",
+          "text": "RECEL",
+          "x": 1,
+          "y": 8
+        },
+        {
+          "direction": "down",
+          "id": 17,
+          "score": 10,
+          "source": "common",
+          "text": "CI",
+          "x": 3,
+          "y": 8
+        },
+        {
+          "direction": "down",
+          "id": 18,
+          "score": 19,
+          "source": "common",
+          "text": "LE",
+          "x": 5,
+          "y": 8
+        },
+        {
+          "direction": "across",
+          "id": 19,
+          "score": 55,
+          "source": "common",
+          "text": "ENTITE",
+          "x": 0,
+          "y": 9
+        }
+      ]
+    }
+  },
+  "clues": {
+    "AIE": "Ça fait mal !",
+    "CAIRN": "Tas de pierres de randonneur",
+    "CI": "Ici",
+    "ECREME": "Garde le meilleur",
+    "ENTETEE": "Tête de mule",
+    "ENTITE": "Être à part",
+    "EOLIEN": "Poussé par le vent",
+    "EST": "Levant",
+    "ESTAMINET": "Café du Nord",
+    "ETAT": "Condition",
+    "LE": "Article",
+    "LUTER": "Boucher hermétiquement",
+    "OUEST": "Couchant",
+    "RECEL": "Garde de butin",
+    "RIE": "Qu’il se moque",
+    "RIS": "Abat de veau",
+    "SET": "Manche",
+    "TE": "Toi",
+    "TER": "Omnibus régional",
+    "ZOOS": "Parcs à bêtes"
+  }
+}
