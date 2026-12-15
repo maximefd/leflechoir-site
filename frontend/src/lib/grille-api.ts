@@ -1,4 +1,6 @@
+import { strFromU8, strToU8, unzlibSync, zlibSync } from "fflate";
 import { wordProblem } from "@/lib/mots-saisis";
+import { buildMiniGrid } from "@/lib/mini-grid";
 import { tailleNommee } from "@/lib/tailles";
 import type { MiniGridSpec } from "@/lib/mini-grid";
 
@@ -23,6 +25,10 @@ export type GridFileWord = {
   direction: "across" | "down";
   source?: string;
   clue?: string | null;
+  /** Le mot tel qu'on l'écrit (« pomme de terre »), quand il diffère de la réponse en capitales. */
+  display?: string;
+  /** Séparateurs d'une expression : l'indice k tombe entre les lettres k-1 et k de la réponse. */
+  breaks?: number[];
 };
 
 export type GridFile = {
@@ -34,7 +40,7 @@ export type GridFile = {
   seed?: number | null;
   rows: string[];
   words: GridFileWord[];
-  mystery?: { word: string; cells: { x: number; y: number }[] };
+  mystery?: { word: string; cells: { x: number; y: number }[]; clue?: string };
   /** Facultatif : le nom dont la personne a signé sa grille */
   author?: string;
 };
@@ -50,14 +56,44 @@ export function fragmentParams(hash: string): URLSearchParams {
   return new URLSearchParams(hash.replace(/^#/, ""));
 }
 
-/** Le fichier de grille contenu dans un lien ; une erreur si le lien est abîmé ou ne contient pas une grille. */
+/** Un lien qui ne contient pas une grille lisible : tronqué, recopié de travers, ou écrit à la main de travers. */
+export class GridLinkError extends Error {
+  constructor(message = "Ce lien ne contient pas une grille lisible.") {
+    super(message);
+    this.name = "GridLinkError";
+  }
+}
+
+/** Au-delà, ce n'est pas une grille : une grille de 20 × 20 avec toutes ses définitions tient en ~15 000 caractères. */
+const MAX_LINK_DATA = 100_000;
+
+/**
+ * Le fichier de grille contenu dans un lien ; une `GridLinkError` si le lien est abîmé ou ne contient pas une grille
+ * que le lecteur sait afficher. La décompression passe par fflate plutôt que par `DecompressionStream`, que les
+ * navigateurs n'ont qu'à partir de 2023 (Safari 16.4, Firefox 113) : un iPhone plus ancien croyait le lien abîmé.
+ * Toute autre erreur vient du navigateur lui-même, trop ancien.
+ */
 export async function decodeGrid(data: string): Promise<GridFile> {
-  const stream = new Blob([fromBase64Url(data) as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate"));
-  const grid = JSON.parse(await new Response(stream).text()) as GridFile;
-  const width = grid.rows?.[0]?.length ?? 0;
-  if (!Array.isArray(grid.rows) || !grid.rows.length || grid.rows.some((row) => row.length !== width || !/^[#A-Z]+$/.test(row))
+  if (data.length > MAX_LINK_DATA) throw new GridLinkError();
+  let grid: GridFile;
+  try {
+    grid = JSON.parse(strFromU8(unzlibSync(fromBase64Url(data)))) as GridFile;
+  } catch {
+    throw new GridLinkError();
+  }
+  const width = grid?.rows?.[0]?.length ?? 0;
+  if (!Array.isArray(grid?.rows) || !grid.rows.length || grid.rows.some((row) => typeof row !== "string" || row.length !== width || !/^[#A-Z]+$/.test(row))
       || !Array.isArray(grid.words)) {
-    throw new Error("Ce lien ne contient pas une grille lisible.");
+    throw new GridLinkError();
+  }
+  // Une grille jouable doit se dessiner : ses mots sont ceux des rangées, chacun a sa case de définition, chaque case
+  // du mot mystère porte sa lettre. Sinon la page plantait (écran blanc) au lieu de dire que le lien est abîmé.
+  if (!missingClues(grid)) {
+    try {
+      buildMiniGrid(specOf(grid));
+    } catch {
+      throw new GridLinkError();
+    }
   }
   return grid;
 }
@@ -90,7 +126,7 @@ export function savedGridOf(grid: GridFile) {
   const definitions = Object.fromEntries(
     grid.words.filter((word) => word.clue).map((word) => [`${word.x}-${word.y}-${word.direction}`, word.clue as string]));
   const mystery = grid.mystery && grid.mystery.cells.length >= 3
-    ? { word: grid.mystery.word, seed: grid.seed ?? null, cells: grid.mystery.cells } : undefined;
+    ? { word: grid.mystery.word, seed: grid.seed ?? null, cells: grid.mystery.cells, ...(grid.mystery.clue ? { clue: grid.mystery.clue } : {}) } : undefined;
   return {
     payload: { width, height, layout: "sur-mesure", seed: grid.seed ?? null, cells, words, must_words: [],
       ...(mystery ? { mystery } : {}) },
@@ -165,4 +201,44 @@ export function readPreparedLink(search: string): PreparedLink | null {
   const mystery = (values.get("mystere") ?? values.get("mystery") ?? "").trim().slice(0, 40);
   const lang = (values.get("lang") ?? "").trim().toLowerCase().slice(0, 2) || null;
   return { lang, size, words: [...new Set(words)].slice(0, 60), mystery, level, ignored };
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Le contraire de `decodeGrid` : le fichier de grille, compressé dans le fragment d'un lien. */
+export async function encodeGrid(grid: GridFile): Promise<string> {
+  return toBase64Url(zlibSync(strToU8(JSON.stringify(grid)), { level: 9 }));
+}
+
+/**
+ * Le lien pour jouer en ligne une grille de l'éditeur (lot 5, compte obligatoire) : la grille voyage dans le
+ * fragment, comme celles de l'API ouverte (ADR 0032). Rien n'est stocké, et personne ne suit les joueurs.
+ */
+export async function playLinkOf(
+  origin: string,
+  grid: { width: number; height: number; cells: { x: number; y: number; char?: string | null; is_black?: boolean }[]; mystery?: { word: string; cells: { x: number; y: number }[]; clue?: string | null } | null },
+  words: { text: string; x: number; y: number; direction: "across" | "down"; clue: string }[],
+  lang: string,
+): Promise<string> {
+  const at = new Map(grid.cells.map((cell) => [`${cell.x}-${cell.y}`, cell]));
+  const rows = Array.from({ length: grid.height }, (_, y) =>
+    Array.from({ length: grid.width }, (_, x) => {
+      const cell = at.get(`${x}-${y}`);
+      return !cell || cell.is_black ? "#" : (cell.char ?? "").toUpperCase();
+    }).join(""),
+  );
+  const file: GridFile = {
+    format: "flechoir.grid",
+    version: 1,
+    type: "arrowword",
+    lang,
+    rows,
+    words: words.map(({ text, x, y, direction, clue }) => ({ answer: text, x, y, direction, source: "auteur", clue })),
+    ...(grid.mystery ? { mystery: { word: grid.mystery.word, cells: grid.mystery.cells, ...(grid.mystery.clue ? { clue: grid.mystery.clue } : {}) } } : {}),
+  };
+  return `${origin}/grille#mode=jouer&g=${await encodeGrid(file)}`;
 }

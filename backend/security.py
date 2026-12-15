@@ -86,6 +86,13 @@ RATE_LIMITED_ENDPOINTS = {
     "articles.rate_force": "RATELIMIT_FORCE",
     "main.grid_difficulty": "RATELIMIT_DIFFICULTY",
     "main.generate_grid": "RATELIMIT_GENERATE",
+    # Les brouillons sans compte (ADR 0038) et la géométrie tirée au hasard, ouverte aux brouillons : sans base, mais
+    # du calcul à chaque lettre posée
+    "drafts.blank": "RATELIMIT_DRAFTS",
+    "drafts.edit": "RATELIMIT_DRAFTS",
+    # Les suggestions calculent bien plus qu'une lettre posée (jusqu'à 70 ms) : un plafond plus bas
+    "drafts.suggestions": "RATELIMIT_DRAFT_SUGGESTIONS",
+    "main.draw_geometry": "RATELIMIT_DRAFTS",
     # L'API ouverte (ADR 0032) : ses quotas sont en base ; ces plafonds-ci n'arrêtent que les rafales
     "api_keys.create_key": "RATELIMIT_API_KEYS",
     "api_v1.create_grid": "RATELIMIT_API_CREATE",

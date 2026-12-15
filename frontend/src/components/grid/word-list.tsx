@@ -3,8 +3,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Toggle } from "@/components/ui/toggle";
-import { Lock } from "lucide-react";
 import { isWordList, splitWords, wordProblem } from "@/lib/mots-saisis";
 
 export type WordEntry = {
@@ -20,13 +18,14 @@ type WordListProps = {
   entries: WordEntry[];
   onChange: (entries: WordEntry[]) => void;
   disabled?: boolean;
+  /** Les chances de chaque mot, en mots (« Très probable »), par mot en majuscules. */
+  chances?: Record<string, string | null>;
 };
 
 const MAX_WORDS = 20;
 
-export function WordList({ entries, onChange, disabled }: WordListProps) {
+export function WordList({ entries, onChange, disabled, chances = {} }: WordListProps) {
   const [draft, setDraft] = useState("");
-  const [dragged, setDragged] = useState<number | null>(null);
 
   // Ce qui n'est pas entré dans la liste au dernier ajout, et pourquoi
   const [problems, setProblems] = useState<{ word: string; problem: string }[]>([]);
@@ -56,14 +55,6 @@ export function WordList({ entries, onChange, disabled }: WordListProps) {
     setProblems(found);
   };
 
-  const move = (from: number, to: number) => {
-    if (from === to || to < 0 || to >= entries.length) return;
-    const next = [...entries];
-    const [item] = next.splice(from, 1);
-    next.splice(to, 0, item);
-    onChange(next);
-  };
-
   const toggle = (id: string) =>
     onChange(
       entries.map((entry) => (entry.id === id ? { ...entry, required: !entry.required, pending: false } : entry)),
@@ -77,7 +68,8 @@ export function WordList({ entries, onChange, disabled }: WordListProps) {
         <Input
           value={draft}
           disabled={disabled || (entries.length >= MAX_WORDS && !draft)}
-          placeholder="Un mot à placer (ex : PORTE)"
+          placeholder="Un mot, puis Entrée"
+          className="h-12 flex-1 text-[17px]"
           onChange={(event) => {
             setDraft(event.target.value);
             setProblems([]);
@@ -102,7 +94,7 @@ export function WordList({ entries, onChange, disabled }: WordListProps) {
           aria-invalid={problems.length > 0}
           aria-describedby={problems.length > 0 ? "mots-refuses" : undefined}
         />
-        <Button type="button" onClick={() => addWords(draft)} disabled={disabled || !draft.trim()}>
+        <Button type="button" size="lg" onClick={() => addWords(draft)} disabled={disabled || !draft.trim()}>
           Ajouter
         </Button>
       </div>
@@ -117,69 +109,40 @@ export function WordList({ entries, onChange, disabled }: WordListProps) {
         </ul>
       )}
 
-      {entries.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          Le moteur essaiera de les placer. <kbd className="rounded border px-1">Entrée</kbd> pour
-          enchaîner les mots, ou colle une liste séparée par des virgules.
-        </p>
-      ) : (
-        <ul className="space-y-2">
-          {entries.map((entry, index) => (
-            <li
-              key={entry.id}
-              draggable={!disabled}
-              onDragStart={() => setDragged(index)}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={() => {
-                if (dragged !== null) move(dragged, index);
-                setDragged(null);
-              }}
-              onDragEnd={() => setDragged(null)}
-              className={`flex items-center gap-1 rounded-md border p-1.5 ${dragged === index ? "opacity-50" : ""}`}
-            >
-              <span className="cursor-grab select-none px-1 text-muted-foreground" aria-hidden="true">
-                ⠿
+      {entries.length > 0 && (
+        <ul>
+          {entries.map((entry) => (
+            <li key={entry.id} className="flex items-center gap-3 border-b border-trait py-3">
+              <span className="min-w-0 flex-1 truncate font-grille text-lg font-bold tracking-[0.08em]" title={entry.text}>
+                {entry.text}
               </span>
-              <span className="min-w-0 flex-1 truncate font-mono font-semibold" title={entry.text}>{entry.text}</span>
-
-              <Toggle
-                size="sm"
-                variant="outline"
+              {/* Obligatoire ou souhaité : un clic bascule (le jaune pour ce qui compte, le blanc pour le souhait) */}
+              <button
+                type="button"
                 disabled={disabled}
-                pressed={entry.required}
-                onPressedChange={() => toggle(entry.id)}
+                aria-pressed={entry.required}
                 aria-label={`${entry.text} obligatoire`}
-                title="Obligatoire : la grille est refusée si le mot n'y entre pas"
-                className="h-7 px-2 text-xs data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                title="Obligatoire : la grille est refusée si le mot n'y entre pas. Souhaité : placé s'il trouve sa place."
+                onClick={() => toggle(entry.id)}
+                className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold transition-colors disabled:opacity-60 ${
+                  entry.required ? "bg-jaune text-foreground" : "bg-background text-foreground"
+                }`}
               >
-                <Lock className="mr-1 h-3 w-3" />
-                Obligatoire
-              </Toggle>
-
-              {/* Le glisser-déposer ne suffit pas au clavier : deux boutons font le même travail */}
-              <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={disabled || index === 0}
-                      onClick={() => move(index, index - 1)} aria-label={`Monter ${entry.text}`}>
-                ↑
-              </Button>
-              <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={disabled || index === entries.length - 1}
-                      onClick={() => move(index, index + 1)} aria-label={`Descendre ${entry.text}`}>
-                ↓
-              </Button>
-              <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={disabled}
-                      onClick={() => remove(entry.id)} aria-label={`Retirer ${entry.text}`}>
+                {entry.pending ? "…" : entry.required ? "Obligatoire" : "Souhaité"}
+              </button>
+              <span className="w-24 shrink-0 text-[15px] text-attenue">{chances[entry.text] ?? ""}</span>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => remove(entry.id)}
+                aria-label={`Retirer ${entry.text}`}
+                className="flex size-8 shrink-0 items-center justify-center rounded-full text-lg hover:bg-background"
+              >
                 ✕
-              </Button>
+              </button>
             </li>
           ))}
         </ul>
-      )}
-
-      {entries.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          Les premiers mots sont <strong>obligatoires</strong> tant que la grille garde plus de 70 % de
-          chances d&apos;aboutir ; les autres sont <strong>souhaités</strong> : placés s&apos;ils trouvent
-          leur place, sans jamais faire échouer la grille. Un clic sur « Obligatoire » bascule.
-        </p>
       )}
     </div>
   );

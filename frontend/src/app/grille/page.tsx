@@ -5,15 +5,16 @@ import { site } from "@/config/site";
 // Une grille de l'API ouverte (ADR 0032), contenue dans son lien : rien à indexer, chaque adresse est une grille privée
 export const metadata: Metadata = {
   title: "Une grille de mots fléchés",
-  description: `Une grille de mots fléchés préparée avec l'API ${site.nameAfterDe} : la jouer, l'imprimer, la garder.`,
+  // L'aperçu des liens partagés (SMS, WhatsApp) : une grille faite dans l'éditeur comme par un assistant IA
+  description: `Une grille de mots fléchés préparée rien que pour toi : à jouer en ligne, sur téléphone ou ordinateur, ou à imprimer.`,
   robots: { index: false, follow: true },
 };
 
 export default function GrillePage() {
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8">
-      <h1 className="text-3xl font-bold md:text-4xl">Une grille de mots fléchés</h1>
-      <p className="mt-2 text-muted-foreground">Préparée avec l&apos;API {site.nameAfterDe}.</p>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Une grille de mots fléchés</h1>
+      <p className="mt-2 text-muted-foreground">Préparée rien que pour toi, sur {site.name}.</p>
       {/* Pour un assistant IA qui ouvre la page sans JavaScript : ce qu'elle fait, au lieu d'une page vide */}
       <noscript>
         <p className="mt-4">

@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 
+
 export type WordDifficulty = {
   word: string;
   length: number;
@@ -36,115 +37,28 @@ export type Difficulty = {
   best_size?: { width: number; height: number; success_rate: number } | null;
 };
 
-const BAR_COLOURS: Record<string, string> = {
-  facile: "bg-emerald-500",
-  moyen: "bg-amber-500",
-  difficile: "bg-orange-500",
-  "très difficile": "bg-destructive",
-};
+/**
+ * Les chances, dites en mots (maquettes B7 : « très probable », jamais en pourcentage). Les seuils suivent ceux de
+ * l'ajout d'un mot : au-dessus de 70 %, un mot arrive obligatoire.
+ */
+export function chancesEnMots(rate: number | null | undefined): string | null {
+  if (typeof rate !== "number") return null;
+  if (rate >= 0.9) return "Très probable";
+  if (rate > 0.7) return "Probable";
+  if (rate >= 0.4) return "Possible";
+  return "Peu probable";
+}
 
-type DifficultyPanelProps = {
-  difficulty: Difficulty | null;
-  isLoading: boolean;
-  hasRequiredWords: boolean;
-};
-
-export function DifficultyPanel({ difficulty, isLoading, hasRequiredWords }: DifficultyPanelProps) {
-  if (!hasRequiredWords) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Sans mot obligatoire, la grille aboutit presque toujours.
-      </p>
-    );
-  }
-  if (!difficulty) {
-    return <p className="text-sm text-muted-foreground">{isLoading ? "Estimation…" : null}</p>;
-  }
-
-  // Impossible, pas seulement difficile : le détail est dit sous la liste des mots (FitNotice)
-  if (difficulty.impossible?.length > 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Pas d&apos;estimation : un mot obligatoire ne tient pas dans cette taille.
-      </p>
-    );
-  }
-
-  // Aucun taux mesuré pour cette taille : on le dit plutôt que d'en inventer un
-  if (difficulty.success_rate === null) {
-    return (
-      <div className={`space-y-1 rounded-md border p-4 ${isLoading ? "opacity-60" : ""}`}>
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-sm font-medium">Chances par tentative</span>
-          <span className="text-sm font-semibold">pas encore mesuré</span>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Les chances de tes mots obligatoires n&apos;ont pas été mesurées pour cette taille. Si la grille
-          n&apos;aboutit pas, décoche « Obligatoire » : le mot sera placé s&apos;il rentre.
-        </p>
-      </div>
-    );
-  }
-
-  const percent = Math.round(difficulty.success_rate * 100);
-  const colour = BAR_COLOURS[difficulty.level ?? ""] ?? "bg-muted-foreground";
-
-  return (
-    <div className={`space-y-3 rounded-md border p-4 ${isLoading ? "opacity-60" : ""}`}>
-      <div>
-        <div className="flex items-baseline justify-between">
-          <span className="text-sm font-medium">Chances par tentative</span>
-          <span className="text-2xl font-bold tabular-nums">{percent}&nbsp;%</span>
-        </div>
-        <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
-          <div className={`h-full ${colour}`} style={{ width: `${percent}%` }} />
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {difficulty.level}
-          {difficulty.size_class ? ` · grille ${difficulty.size_class}` : " · toutes tailles confondues"}
-          {difficulty.measured ? "" : " · estimation, ce cas n'a pas été mesuré"}
-        </p>
-      </div>
-
-      {/* Ce qui coûte, mot par mot : l'auteur doit voir d'où vient le chiffre */}
-      {difficulty.words.some((word) => word.reasons.length > 0) && (
-        <ul className="space-y-1 text-xs">
-          {difficulty.words
-            .filter((word) => word.reasons.length > 0)
-            .map((word) => (
-              <li key={word.word}>
-                <span className="font-mono font-semibold">{word.word}</span> — {word.reasons.join(" ; ")}
-              </li>
-            ))}
-        </ul>
-      )}
-
-      {/*
-        Un mot hors lexique se place ; ce sont ses croisements qui coûtent. La mesure, elle, a tiré
-        ses mots imposés **dans** le lexique : le dire évite de lire le chiffre comme une promesse.
-      */}
-      {difficulty.unknown_words?.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          <span className="font-mono font-semibold">{difficulty.unknown_words.join(", ")}</span>{" "}
-          {difficulty.unknown_words.length > 1 ? "ne sont pas" : "n'est pas"} dans le lexique. Le moteur
-          {difficulty.unknown_words.length > 1 ? " les place" : " le place"} quand même, mais les mots qui
-          {difficulty.unknown_words.length > 1 ? " les croiseront" : " le croiseront"} viendront du lexique
-          ou de tes propres mots — et le taux ci-dessus a été mesuré sur des mots du lexique, plus faciles
-          à croiser que des mots choisis au hasard.
-        </p>
-      )}
-
-      {difficulty.advice && <p className="rounded bg-muted p-2 text-xs">{difficulty.advice}</p>}
-      {difficulty.size_advice && <p className="rounded bg-muted p-2 text-xs">{difficulty.size_advice}</p>}
-
-      {/* D'où sort le chiffre : sans quoi 66 % se lit comme une promesse */}
-      <p className="border-t pt-2 text-xs text-muted-foreground">
-        Chiffre mesuré sur des générations de cette taille, avec des mots courants tirés du lexique. Chaque tentative
-        est indépendante : relancer donne une autre grille, mais deux échecs de suite sur une demande annoncée
-        facile veulent dire que tes mots sont plus durs que ceux de la mesure.
-      </p>
-    </div>
-  );
+/**
+ * La ligne sous « Générer la grille » : la réussite estimée de la grille avec ses mots obligatoires, puis
+ * « Quelques secondes. » (jamais de durée chiffrée). Sans mot obligatoire, la grille aboutit presque toujours.
+ */
+export function estimationEnMots(difficulty: Difficulty | null, hasRequiredWords: boolean, isLoading: boolean): string {
+  if (!hasRequiredWords) return "Quelques secondes. Gratuit de bout en bout, jusqu’au PDF.";
+  if (!difficulty) return isLoading ? "Estimation…" : "Quelques secondes.";
+  if (difficulty.impossible?.length > 0) return "Un mot obligatoire ne tient pas dans cette taille.";
+  const enMots = chancesEnMots(difficulty.success_rate);
+  return enMots ? `Réussite estimée : ${enMots.toLowerCase()}. Quelques secondes.` : "Quelques secondes.";
 }
 
 /**
@@ -159,7 +73,7 @@ export function SizeAdvice({ best, current, onApply, disabled }: {
 }) {
   const applied = current?.width === best.width && current?.height === best.height;
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted p-2 text-sm">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-background p-3 text-[15px]">
       <p>
         Taille conseillée pour tes mots : <strong className="tabular-nums">{best.width}&nbsp;×&nbsp;{best.height}</strong>
         {applied && <span className="text-muted-foreground"> (c&apos;est celle choisie)</span>}
@@ -180,12 +94,12 @@ export function SizeAdvice({ best, current, onApply, disabled }: {
  */
 export function FitNotice({ fit }: { fit: Pick<Difficulty, "impossible"> }) {
   return (
-    <div role="status" className="space-y-2 rounded-md border border-destructive/50 p-3">
-      <p className="text-sm font-medium">Ces mots ne tiennent pas dans une grille de cette taille</p>
+    <div role="status" className="space-y-2 rounded-[14px] bg-background p-3">
+      <p className="text-[15px] font-semibold text-destructive">Ces mots ne tiennent pas dans une grille de cette taille</p>
       <ul className="space-y-1 text-xs">
         {fit.impossible.map((item) => (
           <li key={item.word}>
-            <span className="font-mono font-semibold">{item.word}</span> — {item.problem}
+            <span className="font-grille font-semibold">{item.word}</span> — {item.problem}
           </li>
         ))}
       </ul>

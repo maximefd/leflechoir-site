@@ -51,9 +51,9 @@ export function ApiKeys({ emailVerified }: { emailVerified: boolean }) {
   const full = keys.data ? list.length >= keys.data.max_keys : false;
 
   return (
-    <section className="space-y-4 rounded-lg border p-6" aria-labelledby="cles-api" data-testid="cles-api">
+    <section className="space-y-4 rounded-[20px] border-[1.5px] border-trait p-6" aria-labelledby="cles-api" data-testid="cles-api">
       <div>
-        <h2 id="cles-api" className="text-lg font-semibold">Clés d&apos;API</h2>
+        <h2 id="cles-api" className="text-[20px] font-bold">Clés d&apos;API</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Pour appeler l&apos;API depuis ton programme avec des quotas plus hauts que sans clé. Gratuites. Le mode
           d&apos;emploi :{" "}
@@ -78,7 +78,7 @@ export function ApiKeys({ emailVerified }: { emailVerified: boolean }) {
       {keys.isError ? (
         <p className="text-sm text-destructive">{keys.error.message}</p>
       ) : list.length > 0 ? (
-        <ul className="divide-y rounded-md border text-sm" data-testid="liste-cles">
+        <ul className="divide-y rounded-[14px] border-[1.5px] border-trait text-sm" data-testid="liste-cles">
           {list.map((key) => (
             <li key={key.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
               <div>

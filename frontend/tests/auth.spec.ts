@@ -5,7 +5,7 @@ test.describe("Authentication Flow", () => {
   test("should allow browsing the homepage as a guest", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("logo-link")).toBeVisible();
-    await expect(page.getByTestId("login-button-link")).toBeVisible();
+    await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "non");
   });
 
   test("l'adresse saisie suit d'un formulaire à l'autre, pas le mot de passe", async ({ page }) => {
@@ -44,14 +44,16 @@ test.describe("Authentication Flow", () => {
 
     // --- Étape 2 : Vérification post-inscription ---
     await expect(page).toHaveURL("/");
-    await expect(page.getByTestId("logout-button")).toBeVisible();
+    await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 
     // --- Étape 3 : Déconnexion ---
-    await page.getByTestId("logout-button").click();
-    await expect(page.getByTestId("login-button-link")).toBeVisible();
+    await page.getByTestId("menu-compte").click();
+  await page.getByTestId("logout-button").click();
+    await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "non");
 
     // --- Étape 4 : Reconnexion ---
-    await page.getByTestId("login-button-link").click();
+    await page.getByTestId("menu-compte").click();
+  await page.getByTestId("login-button-link").click();
     
     // CORRECTION ICI : Même logique pour la page de connexion.
     await expect(page.getByTestId('login-title')).toBeVisible();
@@ -62,7 +64,7 @@ test.describe("Authentication Flow", () => {
 
     // --- Étape 5 : Vérification finale ---
     await expect(page).toHaveURL("/");
-    await expect(page.getByTestId("logout-button")).toBeVisible();
+    await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
   });
 
   // Après l'inscription (ou la connexion), `next` ne fait jamais sortir du site : le navigateur retire
@@ -75,7 +77,7 @@ test.describe("Authentication Flow", () => {
       await page.getByLabel("Mot de passe").fill("TestPassword123");
       await page.getByRole("button", { name: "Créer un compte" }).click();
       await expect(page).toHaveURL("/");
-      await expect(page.getByTestId("logout-button")).toBeVisible();
+      await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
     });
   }
 

@@ -33,7 +33,7 @@ test("page d'accueil", async ({ page }) => {
   await page.goto("/");
   await hideDevIndicator(page);
 
-  await expect(page.getByRole("heading", { name: "Tes grilles de mots fléchés, générées ou faites à la main" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Des mots fléchés pour ceux que tu aimes" })).toBeVisible();
 
   await page.screenshot({ path: path.join(IMAGES_DIR, "accueil.png") });
 });
@@ -44,8 +44,7 @@ test("génération d'une grille", async ({ page }) => {
   await page.getByRole("button", { name: "Générer la grille" }).click();
 
   // La génération peut prendre plusieurs secondes (budget serveur : 20 s)
-  // L'invitation à conserver n'apparaît qu'avec la grille produite
-  await expect(page.getByText("Cette grille te plaît ?")).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByRole("heading", { name: /^Ta grille, / })).toBeVisible({ timeout: 45_000 });
 
   await page.screenshot({ path: path.join(IMAGES_DIR, "generation.png"), fullPage: true });
 });

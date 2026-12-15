@@ -356,7 +356,7 @@ test("signaler un mot : un mode à activer, puis un drapeau par mot qui envoie l
   await page.getByRole("button", { name: "Signaler un mot" }).click();
   await expect(page.getByRole("button", { name: "Terminer le signalement" })).toHaveAttribute("aria-pressed", "true");
   const premier = (await liste.getByRole("listitem").first().innerText()).trim();
-  await liste.getByRole("button", { name: new RegExp(`Signaler « ${premier} »`) }).click();
+  await liste.getByRole("button", { name: new RegExp(`^Signaler un mot : ${premier}$`) }).click();
 
   await expect.poll(() => envois).toEqual([{ kind: "remove", word: premier, source: "mots" }]);
   await page.getByRole("button", { name: "Terminer le signalement" }).click();

@@ -515,7 +515,7 @@ function Dashboard({ stats, suggestions, system, api }: { stats: AdminStats; sug
   return (
     <main className="container mx-auto max-w-6xl space-y-10 p-4 md:p-8">
       <header>
-        <h1 className="text-3xl font-bold">Poste de pilotage</h1>
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Poste de pilotage</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Mesure d&apos;usage au {dateTime.format(new Date(stats.now))} UTC, sans cookie ni adresse IP (ADR 0016).
           Un visiteur est une empreinte du jour : sur 7 ou 30 jours, c&apos;est la somme des visiteurs de chaque jour.

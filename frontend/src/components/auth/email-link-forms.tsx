@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/api-client";
 import { useSharedEmail } from "@/hooks/use-shared-email";
+import { AuthLink } from "@/components/auth/auth-link";
 
 /**
  * Les écrans des e-mails du compte (ADR 0014) : demander un lien, choisir un nouveau mot de passe,
@@ -22,11 +23,11 @@ function errorMessage(err: unknown) {
 
 function Frame({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <main className="flex items-center justify-center py-16 md:py-24">
-      <Card className="w-full max-w-sm">
+    <main className="flex items-center justify-center px-4 py-16 md:py-24">
+      <Card className="w-full max-w-md px-2 py-8">
         <CardHeader>
-          <CardTitle className="text-2xl">{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+          <CardTitle role="heading" aria-level={1} className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{title}</CardTitle>
+          <CardDescription className="text-[15px] text-attenue">{description}</CardDescription>
         </CardHeader>
         <CardContent>{children}</CardContent>
       </Card>
@@ -60,7 +61,7 @@ export function ForgotPasswordForm() {
       {sent ? (
         <div className="space-y-4 text-sm">
           <p role="status">{sent}</p>
-          <Link href="/login" className="underline">Retour à la connexion</Link>
+          <AuthLink page="/login" className="underline">Retour à la connexion</AuthLink>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="grid gap-4">

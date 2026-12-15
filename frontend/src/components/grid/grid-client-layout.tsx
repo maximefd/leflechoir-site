@@ -2,24 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Languette } from "@/components/humain/languette";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Grid3x3, Loader2, RefreshCw } from "lucide-react";
-import { AccountBenefits } from "@/components/account/account-benefits";
-import { PrintGrid } from "@/components/grid/print-grid";
+import { AlertTriangle, BookOpen, RefreshCw } from "lucide-react";
+import { ActionsGrille, useActionsGrille, type SavedRef } from "@/components/generer/actions";
+import { AttenteMots, ATTENTE_MIN_MS } from "@/components/generer/attente";
+import { MotsDeLaGrille, ResultatGrille } from "@/components/generer/resultat";
+import { ChoixTaille, isSide } from "@/components/generer/taille";
 import { ApiError, apiFetch, apiStream } from "@/lib/api-client";
 import { useDebounce } from "@/hooks/use-debounce";
-import { GridDisplay, type GridData } from "@/components/grid/grid-display";
+import type { GridData } from "@/components/grid/grid-display";
 import { WordList, type WordEntry } from "@/components/grid/word-list";
-import { DifficultyPanel, FitNotice, SizeAdvice, type Difficulty } from "@/components/grid/difficulty-panel";
+import { chancesEnMots, estimationEnMots, FitNotice, SizeAdvice, type Difficulty } from "@/components/grid/difficulty-panel";
 import { DictionaryPicker } from "@/components/grid/dictionary-picker";
-import { SaveGrid, type SavedRef } from "@/components/grid/save-grid";
 import { loadLastGrid, storeLastGrid } from "@/lib/last-grid";
 import { readPreparedLink, type PreparedLink } from "@/lib/grille-api";
 import { wordProblem } from "@/lib/mots-saisis";
-import { mysteryProblem } from "@/lib/mystery";
-import { PRESETS } from "@/lib/tailles";
+import { mysteryProblem, normalizeMystery } from "@/lib/mystery";
 
 /** La grille est là, mais le mot mystère n'a pas pu y être écrit : il manque des lettres (#218). */
 type MysteryError = { error: string; reason: string; missing: string[] };
@@ -27,13 +28,6 @@ type MysteryError = { error: string; reason: string; missing: string[] };
 type GridSize = { width: number; height: number };
 
 const sizeKey = (size: GridSize) => `${size.width}x${size.height}`;
-
-/**
- * Toutes les grilles sont dessinées par le moteur (#220) : le choix « Du catalogue » / « Sur mesure » a quitté
- * l'écran, la taille est libre. Bornes de l'API (`GENERATED_SIDES`, backend/grid_generator.py).
- */
-const SIDES = { min: 5, max: 20 };
-const isSide = (side: number) => Number.isInteger(side) && side >= SIDES.min && side <= SIDES.max;
 const DEFAULT_SIZE = { width: "10", height: "13" };
 
 /** Où en est la recherche (#209, #220) : de quoi faire avancer la barre, sans montrer de grille intermédiaire. */
@@ -63,29 +57,22 @@ function parseRequestKey(key: string): { words: string[]; size: GridSize | null 
  * de laisser l'auteur relancer indéfiniment : la vraie information, c'est que l'estimation — mesurée
  * sur des mots courants du lexique — ne colle pas à ses mots.
  */
-function RepeatedFailures({ attempts, rate, hardest }: { attempts: number; rate: number | null; hardest: string | null }) {
+function RepeatedFailures({ attempts, hardest }: { attempts: number; rate: number | null; hardest: string | null }) {
   if (attempts < 2) return null;
-  const improbable = rate !== null && rate > 0 && rate < 1 ? Math.round(1 / Math.pow(1 - rate, attempts)) : null;
-
   return (
-    <div className="mt-3 space-y-2 border-t border-destructive/20 pt-3 text-sm">
+    <div className="mt-3 space-y-2 border-t border-destructive/20 pt-3 text-[15px]">
       <p>
         <strong>
           {attempts} tentatives, {attempts} échecs.
         </strong>{" "}
-        {improbable !== null && rate !== null
-          ? `À ${Math.round(rate * 100)} % par tentative, cela n'arrive qu'une fois sur ${improbable} :` +
-            " l'estimation ne colle pas à tes mots."
-          : "Relancer encore ne changera probablement rien."}
+        L&apos;estimation ne colle pas à tes mots : relancer encore ne changera probablement rien.
       </p>
-      <p className="text-muted-foreground">
-        Ce qui change vraiment les choses, dans l&apos;ordre :
-      </p>
-      <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+      <p className="text-attenue">Ce qui change vraiment les choses, dans l&apos;ordre :</p>
+      <ul className="list-disc space-y-1 pl-5 text-attenue">
         {hardest && (
           <li>
-            décocher « Obligatoire » pour <span className="font-mono font-semibold">{hardest}</span> : il
-            sera placé s&apos;il rentre, sans faire échouer la grille ;
+            passer <span className="font-grille font-bold">{hardest}</span> en « Souhaité » : il sera placé s&apos;il
+            rentre, sans faire échouer la grille ;
           </li>
         )}
         <li>raccourcir : c&apos;est la longueur qui décide, bien plus que le nombre de mots ;</li>
@@ -104,6 +91,10 @@ function ReportProblem({ requestId }: { requestId: string | null }) {
     </p>
   );
 }
+
+/** Serveur occupé (`busy_server`) : nombre de nouveaux essais automatiques, et l'attente avant chacun */
+const BUSY_RETRIES = 3;
+const BUSY_RETRY_S = 4;
 
 /** Refus de génération : chaque cause mérite sa propre explication, pas un « impossible » commun. */
 function FailureNotice({
@@ -126,7 +117,7 @@ function FailureNotice({
   };
 
   return (
-    <div className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-4">
+    <div className="space-y-2 rounded-[20px] bg-sauge p-5">
       <p className="font-medium text-destructive">{error.message}</p>
 
       {data.reason === "must_words" && (
@@ -139,7 +130,7 @@ function FailureNotice({
             ))}
           </ul>
           <p className="text-sm text-muted-foreground">
-            Agrandis la grille, raccourcis ces mots, ou décoche « Obligatoire ».
+            Agrandis la grille, raccourcis ces mots, ou passe-les en « Souhaité ».
           </p>
         </>
       )}
@@ -149,7 +140,7 @@ function FailureNotice({
           Le solveur n&apos;a pas réussi à placer{" "}
           <span className="font-mono font-semibold">{(data.unplaced ?? []).join(", ")}</span>. Ces mots entrent
           dans la grille, mais aucun croisement ne fonctionne. Relance pour tenter une autre disposition, ou
-          décoche « Obligatoire ».
+          passe-les en « Souhaité ».
         </p>
       )}
 
@@ -171,133 +162,6 @@ function FailureNotice({
 /** Au-delà de trois mots, ou sous 70 % de chances, un mot ajouté arrive souhaité. */
 const MAX_REQUIRED_BY_DEFAULT = 3;
 const REQUIRED_THRESHOLD = 0.7;
-
-/**
- * La taille de la grille (#220) : quelques tailles d'un clic, et la largeur et la hauteur, libres de 5 à 20.
- * Les tailles d'un clic sont des boutons radio natifs, masqués : les flèches du clavier passent de l'une à
- * l'autre ; dans les champs, elles font varier la taille d'une case.
- */
-function SizePicker({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: { width: string; height: string };
-  onChange: (value: { width: string; height: string }) => void;
-  disabled?: boolean;
-}) {
-  const valid = isSide(Number(value.width)) && isSide(Number(value.height));
-  const current = `${value.width}x${value.height}`;
-  return (
-    <div className="space-y-3">
-      <div role="radiogroup" aria-label="Tailles courantes" className="grid grid-cols-3 gap-2">
-        {PRESETS.map((preset) => {
-          const key = sizeKey(preset);
-          const checked = current === key;
-          return (
-            <label key={key} className="relative">
-              <input
-                type="radio"
-                name="size-preset"
-                value={key}
-                checked={checked}
-                onChange={() => onChange({ width: String(preset.width), height: String(preset.height) })}
-                disabled={disabled}
-                className="peer sr-only"
-              />
-              {/* Choisie : une case cochée, une bordure épaisse et un fond à peine teinté */}
-              <span className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border px-1 py-1.5 text-sm tabular-nums transition-colors hover:bg-secondary/60 peer-checked:border-2 peer-checked:border-primary peer-checked:bg-primary/5 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50">
-                <span
-                  aria-hidden
-                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] border ${
-                    checked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/60"
-                  }`}
-                >
-                  {checked && <Check className="h-3 w-3" strokeWidth={3} />}
-                </span>
-                <span className="flex flex-col items-start leading-tight">
-                  <span>{preset.name}</span>
-                  <span className="text-xs">{preset.width}&nbsp;×&nbsp;{preset.height}</span>
-                </span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      <div className="space-y-1">
-        <p className="text-xs font-medium text-muted-foreground">Taille libre</p>
-        <div className="flex items-end gap-2">
-          {(["width", "height"] as const).map((side, index) => (
-            <div key={side} className="flex items-end gap-2">
-              {index > 0 && <span aria-hidden className="pb-2 text-sm text-muted-foreground">×</span>}
-              <label className="space-y-1">
-                <span className="block text-xs font-medium">{side === "width" ? "Largeur" : "Hauteur"}</span>
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  min={SIDES.min}
-                  max={SIDES.max}
-                  step={1}
-                  value={value[side]}
-                  onChange={(event) => onChange({ ...value, [side]: event.target.value })}
-                  disabled={disabled}
-                  aria-invalid={!isSide(Number(value[side]))}
-                  className="w-20 tabular-nums"
-                />
-              </label>
-            </div>
-          ))}
-        </div>
-        <p className={`text-xs ${valid ? "text-muted-foreground" : "text-destructive"}`}>
-          De {SIDES.min} à {SIDES.max} cases de côté.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/**
- * La barre de progression (#220) : une seule grille, rendue à la fin. Le moteur s'arrête dès que tous les mots
- * sont placés, ou quand la meilleure grille ne s'améliore plus ; l'API annonce cette fin attendue (`expected_s`),
- * que la barre suit au dixième de seconde. Elle ne recule jamais, et attend la grille avant d'atteindre le bout.
- */
-function SearchProgress({ search }: { search: Search }) {
-  const [now, setNow] = useState(() => Date.now());
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 100);
-    return () => window.clearInterval(timer);
-  }, []);
-  const elapsed = Math.max(0, (now - search.startedAt) / 1000);
-  const ratio = Math.min(0.97, elapsed / Math.max(0.5, search.expected ?? 5));
-  useEffect(() => setShown((previous) => Math.max(previous, ratio)), [ratio]);
-  const percent = Math.round(Math.max(shown, ratio) * 100);
-
-  return (
-    <div className="w-full max-w-sm space-y-3">
-      <p className="flex items-center justify-center gap-2 text-sm font-medium text-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-        Le moteur dessine ta grille…
-      </p>
-      <div
-        role="progressbar"
-        aria-label="Génération de la grille"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        className="h-2 w-full overflow-hidden rounded-full bg-muted"
-      >
-        <div className="h-full rounded-full bg-primary transition-[width] duration-100 ease-linear" style={{ width: `${percent}%` }} />
-      </div>
-      {search.words > 0 && search.record !== null && (
-        <p className="text-xs" role="status">
-          Pour l&apos;instant, {search.record} de tes {search.words} mot{search.words > 1 ? "s" : ""} placé
-          {search.record > 1 ? "s" : ""}.
-        </p>
-      )}
-    </div>
-  );
-}
 
 /**
  * L'écran de génération.
@@ -338,11 +202,17 @@ export function GridClientLayout() {
   const streamRef = useRef<AbortController | null>(null);
   // Échecs consécutifs pour une même demande : c'est leur répétition qui informe, pas le dernier
   const [failures, setFailures] = useState(0);
+  // Serveur occupé (ses places de génération sont prises) : les secondes avant le nouvel essai automatique
+  const [busyRetry, setBusyRetry] = useState<number | null>(null);
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
   const [isEstimating, setIsEstimating] = useState(false);
   // Le mot mystère tapé, et son échec sur la dernière grille (lettres absentes) : la grille, elle, est là
   const [mystery, setMystery] = useState("");
   const [mysteryOpen, setMysteryOpen] = useState(false);
+  // Sa définition (facultative, modifiable ensuite dans l'éditeur) : écrite sur la grille, rangée avec elle
+  const [mysteryClue, setMysteryClue] = useState("");
+  // L'attente est passée et la grille arrivée : « Ta grille est prête. » s'affiche un instant avant la grille
+  const [pret, setPret] = useState(false);
   const [mysteryError, setMysteryError] = useState<MysteryError | null>(null);
   const resultRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -350,6 +220,10 @@ export function GridClientLayout() {
   const [launch, setLaunch] = useState(false);
   // Le lien lu une fois : l'adresse est nettoyée aussitôt, et l'effet de montage peut repasser (mode strict de React)
   const preparedRef = useRef<PreparedLink | null | undefined>(undefined);
+  // Le dictionnaire à cocher d'office (`?dictionnaire=3`, depuis « Mes dictionnaires »)
+  const dicoRef = useRef(0);
+  // Le mot qui compte venu de l'accueil (`?mot=PIANO`), lu une fois pour la même raison
+  const motRef = useRef("");
 
   // Lu après le montage : le stockage n'existe pas au rendu statique, et l'y lire casserait l'hydratation
   useEffect(() => {
@@ -379,8 +253,27 @@ export function GridClientLayout() {
       setGridData(last.grid);
       setSaved(last.saved);
       setMystery(last.mystery ?? "");
+      setMysteryClue(last.grid?.mystery?.clue ?? "");
       if (last.mystery) setMysteryOpen(true);
     }
+    // Arrivé de l'accueil ou de « Créer » avec un mot qui compte (`?mot=PIANO`) : il s'ajoute aux mots obligatoires,
+    // sans lancer la grille (le visiteur choisit d'abord sa taille). L'adresse est nettoyée.
+    if (first) motRef.current = link ? "" : new URLSearchParams(window.location.search).get("mot")?.normalize("NFC").trim().toUpperCase() ?? "";
+    const mot = motRef.current;
+    if (mot && !wordProblem(mot)) {
+      setEntries((current) =>
+        current.some((entry) => entry.text === mot) ? current : [...current, { id: `mot-${mot}`, text: mot, required: true }],
+      );
+    }
+    // Arrivé de « Mes dictionnaires » (`?dictionnaire=3`, « Générer une grille avec ces mots ») : ce dictionnaire est coché
+    // Lu une fois (l'adresse est nettoyée), appliqué à chaque passage : en mode strict, le second passage relit la
+    // grille gardée, qui écraserait le choix
+    if (first) dicoRef.current = link ? 0 : Number(new URLSearchParams(window.location.search).get("dictionnaire")) || 0;
+    const dico = dicoRef.current;
+    if (dico > 0) {
+      setDictionaryIds((current) => (current.includes(dico) ? current : [...current, dico]));
+    }
+    if (first && (mot || dico > 0)) window.history.replaceState(null, "", window.location.pathname);
     setRestored(true);
   }, []);
 
@@ -403,7 +296,15 @@ export function GridClientLayout() {
       mystery,
     });
   }, [restored, sizeLabel, entries, dictionaryIds, gridData, saved, mystery]);
-  const mysteryHint = mysteryProblem(mystery);
+  const mysteryWord = mysteryOpen ? mystery.trim() : "";
+  // Pas plus long que la plus grande dimension de la grille (maquettes B7)
+  const mysteryLetters = normalizeMystery(mysteryWord).replace(/ /g, "").length;
+  const mysteryHint = !mysteryWord
+    ? null
+    : mysteryProblem(mysteryWord) ??
+      (size && mysteryLetters > Math.max(size.width, size.height)
+        ? `Pour une grille ${size.width} × ${size.height}, le mot mystère tient en ${Math.max(size.width, size.height)} lettres au plus.`
+        : null);
 
   const chooseSize = (next: GridSize) => setSizeFields({ width: String(next.width), height: String(next.height) });
 
@@ -420,7 +321,7 @@ export function GridClientLayout() {
     JSON.stringify({ words: entries.map((entry) => entry.text), size: sizeLabel }),
     300,
   );
-  const [fit, setFit] = useState<Pick<Difficulty, "impossible" | "best_size"> | null>(null);
+  const [fit, setFit] = useState<Pick<Difficulty, "impossible" | "best_size" | "words"> | null>(null);
   useEffect(() => {
     const { words, size } = parseRequestKey(fitKey);
     if (!words.length) {
@@ -502,44 +403,69 @@ export function GridClientLayout() {
     setSaved(null);
     setUnplaced([]);
     setMysteryError(null);
-    // Sur téléphone, le résultat tombe sous le formulaire : on l'amène à l'écran. Sur grand écran il
-    // est déjà à côté, et faire défiler cacherait le titre.
+    setPret(false);
+    const startedAt = Date.now();
+    // Sur téléphone, l'attente puis la grille tombent sous le formulaire : la page y descend seule (maquettes B7)
     if (window.matchMedia("(max-width: 1023px)").matches) {
-      resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     }
     // En flux (#209) : les événements `progress` font avancer la barre (#220) ; la grille arrive avec `done`
     const stream = new AbortController();
     streamRef.current = stream;
-    setSearch({ startedAt: Date.now(), expected: null, record: null, words: 0 });
+    setSearch({ startedAt, expected: null, record: null, words: 0 });
     try {
-      const data = await apiStream(
-        "/api/grids/generate",
-        {
-          method: "POST",
-          signal: stream.signal,
-          body: {
-            size,
-            geometry: "sur_mesure",
-            seed: Math.floor(Math.random() * 1_000_000),
-            must_words: required,
-            wish_words: wished,
-            wish_dictionary_ids: dictionaryIds,
-            ...(mystery.trim() ? { mystery_word: mystery.trim() } : {}),
-          },
-        },
-        (event, payload) => {
-          if (event !== "progress") return;
-          setSearch((current) =>
-            current && {
-              ...current,
-              expected: typeof payload.expected_s === "number" ? payload.expected_s : current.expected,
-              record: typeof payload.record === "number" ? payload.record : current.record,
-              words: Number(payload.words ?? current.words),
+      const request = () =>
+        apiStream(
+          "/api/grids/generate",
+          {
+            method: "POST",
+            signal: stream.signal,
+            body: {
+              size,
+              geometry: "sur_mesure",
+              seed: Math.floor(Math.random() * 1_000_000),
+              must_words: required,
+              wish_words: wished,
+              wish_dictionary_ids: dictionaryIds,
+              ...(mysteryWord ? { mystery_word: mysteryWord } : {}),
             },
-          );
-        },
-      );
+          },
+          (event, payload) => {
+            if (event !== "progress") return;
+            setSearch((current) =>
+              current && {
+                ...current,
+                expected: typeof payload.expected_s === "number" ? payload.expected_s : current.expected,
+                record: typeof payload.record === "number" ? payload.record : current.record,
+                words: Number(payload.words ?? current.words),
+              },
+            );
+          },
+        );
+      let data: Awaited<ReturnType<typeof request>>;
+      for (let attempt = 1; ; attempt++) {
+        try {
+          data = await request();
+          break;
+        } catch (error) {
+          // Les places de génération sont prises : on réessaie tout seul, quelques fois, avant d'afficher l'erreur
+          const busy = error instanceof ApiError && error.data.reason === "busy_server";
+          if (!busy || attempt > BUSY_RETRIES || stream.signal.aborted) throw error;
+          for (let left = BUSY_RETRY_S; left > 0; left--) {
+            setBusyRetry(left);
+            await new Promise((resolve) => window.setTimeout(resolve, 1000));
+            if (stream.signal.aborted) throw error;
+          }
+          setBusyRetry(null);
+        }
+      }
       const grid = data.grid as GridData;
+      if (grid.mystery && mysteryClue.trim()) grid.mystery = { ...grid.mystery, clue: mysteryClue.trim() };
+      // L'attente dure au moins 2,4 s, puis « Ta grille est prête. » un instant (maquettes B7)
+      await new Promise((resolve) => window.setTimeout(resolve, Math.max(0, startedAt + ATTENTE_MIN_MS - Date.now())));
+      if (stream.signal.aborted) return;
+      setPret(true);
+      await new Promise((resolve) => window.setTimeout(resolve, 450));
       setGridData(grid);
       setMysteryError((data.mystery_error as MysteryError | undefined) ?? null);
       setUnplaced(wished.filter((word) => !grid.words.some((placed) => plainWord(placed.text) === plainWord(word))));
@@ -554,6 +480,7 @@ export function GridClientLayout() {
     } finally {
       if (streamRef.current === stream) {
         streamRef.current = null;
+        setBusyRetry(null);
         setIsGenerating(false);
         setSearch(null);
       }
@@ -566,108 +493,145 @@ export function GridClientLayout() {
   // Le lien préparé : un seul départ, une fois les mots du lien rangés, sans clic (demande de l'auteur du 13/11/2026)
   useEffect(() => {
     if (!launch || !restored || entries.some((entry) => entry.pending)) return;
+    // Un mot mystère que la grille ne peut pas porter : la grille part sans lui, et l'écran le dit
+    if (mysteryHint) {
+      toast.info(`Mot mystère laissé de côté : ${mysteryHint}`, { duration: 12_000 });
+      setMysteryOpen(false);
+      return;
+    }
     setLaunch(false);
     void generate();
     // `generate` lit l'état du rendu en cours : c'est celui qu'on veut, et il change à chaque rendu
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [launch, restored, entries]);
+  }, [launch, restored, entries, mysteryHint]);
+
+  const actions = useActionsGrille(gridData, saved, setSaved);
+  const chances = Object.fromEntries((fit?.words ?? []).map((word) => [word.word.toUpperCase(), chancesEnMots(word.success_rate)]));
+  const changeClue = (clue: string) => {
+    setMysteryClue(clue);
+    // La grille déjà là la reçoit aussi : elle s'imprime et se range avec
+    setGridData((grid) => (grid?.mystery ? { ...grid, mystery: { ...grid.mystery, clue: clue.trim() || null } } : grid));
+  };
 
   return (
-    <main className="container mx-auto p-4 md:p-8">
-      <div className="max-w-2xl">
-        <h1 className="text-3xl font-bold tracking-tight md:text-4xl">Générer une grille</h1>
-        <p className="mt-2 text-muted-foreground">
-          Choisis une taille : le moteur dessine la grille en quelques secondes. Tu relis ensuite
-          ses mots et écris les définitions.
-        </p>
+    <main className="mx-auto max-w-[1200px] px-5 pt-8 pb-16 md:px-10">
+      <nav aria-label="Fil d'Ariane" className="text-[15px] text-attenue">
+        <Link href="/creer" className="underline underline-offset-4">Créer</Link> / Générer
+      </nav>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-[44px] leading-[1.02] font-extrabold tracking-[-0.03em] md:text-[56px]">Générer une grille</h1>
+        {/* Mots fléchés ou mots croisés : la génération des croisés arrive bientôt (choix du 01/12/2026) */}
+        <div className="flex items-center rounded-full bg-sauge p-1" role="group" aria-label="Genre de grille">
+          <span aria-current="true" className="rounded-full bg-foreground px-5 py-2 text-[17px] font-semibold text-background">Mots fléchés</span>
+          <span aria-disabled="true" title="La génération des mots croisés arrive bientôt" className="flex items-center gap-2 px-4 py-2 text-[17px] font-semibold text-attenue">
+            Mots croisés
+            <span className="rounded-full bg-background px-2 py-0.5 text-xs font-bold">bientôt</span>
+          </span>
+        </div>
       </div>
+      {!gridData && !isGenerating && (
+        <p className="mt-4 max-w-[44em] text-lg text-attenue">
+          Le moteur remplit la grille autour des mots que tu as choisis. Tu corriges la grille comme tu le souhaites.
+          Tu écris tes définitions.
+        </p>
+      )}
 
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
-        <div className="space-y-6">
-        <form ref={formRef} onSubmit={generate} className="space-y-6 rounded-lg border p-5">
-          {/* Ordre du panneau (retour de l'auteur du 06/10/2026) : les mots, leurs chances, la taille (conseillée ou
-              libre), le mot mystère, puis les dictionnaires. Les mots sont une option : sans eux, le moteur choisit */}
-          <section className="space-y-4">
-            <div>
-              <h2 className="text-sm font-semibold">
-                Imposer des mots
-                <span className="ml-1.5 font-normal text-muted-foreground">(facultatif)</span>
-              </h2>
-              <p className="text-xs text-muted-foreground">Un thème, des prénoms… Sinon, le moteur choisit tout seul.</p>
-            </div>
-            <WordList entries={entries} onChange={setEntries} disabled={isGenerating} />
+      <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
+        <form ref={formRef} onSubmit={generate} className="space-y-8 rounded-[28px] bg-sauge p-6 md:p-7">
+          {/* Les mots, puis la taille, les options et le bouton (maquettes B7). Les mots sont facultatifs : sans eux,
+              le moteur choisit tout seul */}
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold">
+              Tes mots <span className="font-normal text-attenue">(facultatif)</span>
+            </h2>
+            <WordList entries={entries} onChange={setEntries} disabled={isGenerating} chances={chances} />
             {fit && fit.impossible?.length > 0 && <FitNotice fit={fit} />}
-            {required.length > 0 && (
-              <DifficultyPanel difficulty={difficulty} isLoading={isEstimating} hasRequiredWords />
-            )}
           </section>
 
-          <section className="space-y-3 border-t pt-4">
-            <h2 className="text-sm font-semibold">Taille de la grille</h2>
+          <section className="space-y-3">
+            <h2 className="text-lg font-bold">Taille</h2>
             {fit?.best_size && (
               <SizeAdvice best={fit.best_size} current={size} onApply={chooseSize} disabled={isGenerating} />
             )}
-            <SizePicker value={sizeFields} onChange={setSizeFields} disabled={isGenerating} />
+            <ChoixTaille value={sizeFields} onChange={setSizeFields} disabled={isGenerating} />
           </section>
 
-          {/* Repliée : une option de plus, que l'on ouvre quand on prépare un cadeau (#218) */}
-          <details
-            className="group border-t pt-4"
-            open={mysteryOpen}
-            onToggle={(event) => setMysteryOpen(event.currentTarget.open)}
-          >
-            <summary className="cursor-pointer text-sm font-semibold">
-              Mot mystère
-              <span className="ml-1.5 font-normal text-muted-foreground">(facultatif)</span>
-            </summary>
-            <div className="mt-3 space-y-2">
-              <p className="text-xs text-muted-foreground">
-                Un prénom, « MERCI », « JOYEUX NOEL »… Ses lettres sont numérotées dans la grille : on peut le
-                deviner avant de l&apos;avoir finie. Une rangée de cases l&apos;attend au-dessus de la grille.
-              </p>
-              <Input
-                value={mystery}
-                maxLength={40}
-                disabled={isGenerating}
-                placeholder="Ex : MARIE"
-                onChange={(event) => setMystery(event.target.value)}
-                aria-label="Mot mystère"
-                aria-invalid={mysteryHint ? true : undefined}
-                aria-describedby={mysteryHint ? "mystery-hint" : undefined}
-              />
-              {mysteryHint && (
-                <p id="mystery-hint" className="text-xs text-destructive">
-                  {mysteryHint}
+          <section className="space-y-4">
+            <h2 className="text-lg font-bold">Options</h2>
+            <div>
+              <label className="flex items-center gap-3 text-[17px]">
+                <input
+                  type="checkbox"
+                  checked={mysteryOpen}
+                  disabled={isGenerating}
+                  onChange={(event) => setMysteryOpen(event.target.checked)}
+                  className="size-5 accent-foreground"
+                />
+                Mot mystère
+              </label>
+              {mysteryOpen ? (
+                <div className="mt-3 space-y-3 pl-8">
+                  <label className="block">
+                    <span className="text-[15px] font-semibold">Le mot</span>
+                    <Input
+                      value={mystery}
+                      maxLength={40}
+                      disabled={isGenerating}
+                      placeholder="Ex : VOYAGE"
+                      onChange={(event) => setMystery(event.target.value)}
+                      aria-invalid={mysteryHint ? true : undefined}
+                      aria-describedby={mysteryHint ? "mystery-hint" : undefined}
+                      className="mt-1 font-semibold tracking-[0.06em] uppercase"
+                    />
+                  </label>
+                  {mysteryHint && (
+                    <p id="mystery-hint" className="text-sm text-destructive">
+                      {mysteryHint}
+                    </p>
+                  )}
+                  <label className="block">
+                    <span className="text-[15px] font-semibold">Sa définition</span>{" "}
+                    <span className="text-sm text-attenue">(facultatif, modifiable ensuite)</span>
+                    <Input
+                      value={mysteryClue}
+                      maxLength={120}
+                      disabled={isGenerating}
+                      placeholder="Ex : Il forme la jeunesse"
+                      onChange={(event) => changeClue(event.target.value)}
+                      className="mt-1"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <p className="mt-2 pl-8 text-[15px] text-attenue">
+                  Un mot caché dans la grille, ses lettres dans des cases numérotées.
                 </p>
               )}
             </div>
-          </details>
-
-          <section className="space-y-2 border-t pt-4">
-            <h2 className="text-sm font-semibold">Puiser dans tes dictionnaires</h2>
-            <DictionaryPicker selected={dictionaryIds} onChange={setDictionaryIds} disabled={isGenerating} />
+            <div className="flex gap-3 rounded-[20px] bg-background p-4">
+              <BookOpen className="mt-0.5 size-5 shrink-0" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[17px] font-bold">Puiser dans tes dictionnaires</h3>
+                <DictionaryPicker selected={dictionaryIds} onChange={setDictionaryIds} disabled={isGenerating} />
+              </div>
+            </div>
           </section>
 
-          <Button type="submit" size="lg" disabled={isGenerating || !size || Boolean(mysteryHint)} className="w-full">
-            {isGenerating ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Génération en cours…
-              </>
-            ) : gridData ? (
-              <>
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Générer une autre grille
-              </>
-            ) : (
-              "Générer la grille"
-            )}
-          </Button>
+          <div>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isGenerating || !size || Boolean(mysteryHint)}
+              aria-busy={isGenerating || undefined}
+              className="h-14 w-full text-lg"
+            >
+              Générer la grille
+            </Button>
+            <p className="mt-3 text-[15px] text-attenue">{estimationEnMots(difficulty, required.length > 0, isEstimating)}</p>
+          </div>
         </form>
-        <AccountBenefits next="/grid" page="generation" />
-        </div>
 
-        <section ref={resultRef} aria-label="Grille générée" aria-live="polite" className="scroll-mt-32">
+        <section ref={resultRef} aria-label="Grille générée" aria-live="polite" className="min-w-0 scroll-mt-24 lg:sticky lg:top-24">
           {failure && (
             <FailureNotice
               error={failure}
@@ -677,46 +641,117 @@ export function GridClientLayout() {
               requiredCount={required.length}
             />
           )}
-          {gridData && !isGenerating ? (
-            <div className="space-y-6">
+          {isGenerating && busyRetry !== null && (
+            <p role="status" className="mb-4 rounded-[20px] bg-sauge p-4 text-[17px]">
+              <strong>Serveur occupé.</strong> Nouvel essai automatique dans {busyRetry} seconde{busyRetry > 1 ? "s" : ""}…
+            </p>
+          )}
+          {isGenerating && search && size ? (
+            <AttenteMots
+              width={size.width}
+              height={size.height}
+              mots={required.length ? required : wished}
+              mystere={normalizeMystery(mysteryWord)}
+              startedAt={search.startedAt}
+              expected={search.expected}
+              prete={pret}
+            />
+          ) : gridData ? (
+            <div className="space-y-8">
               {mysteryError && (
-                <div role="status" className="space-y-2 rounded-md border border-amber-500/60 bg-amber-500/5 p-4">
-                  <p className="flex items-start gap-2 text-sm font-medium">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-500" />
-                    Mot mystère : {mysteryError.error}
+                // Une alerte, pas une carte sauge : sur ce fond, on croyait que tout allait bien (recette, 11/12)
+                <div role="alert" className="space-y-3 rounded-[20px] border-[1.5px] border-encre bg-[#fff1a8] p-5">
+                  <p className="flex items-start gap-3">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-encre text-jaune" aria-hidden>
+                      <AlertTriangle className="size-4" />
+                    </span>
+                    <span>
+                      <strong className="block text-[17px]">Le mot mystère n&apos;a pas pu être placé</strong>
+                      {mysteryError.error}
+                    </span>
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-[15px]">
                     En attendant, la grille ci-dessous est prête, sans mot mystère. Tu peux aussi changer de mot
                     avant de relancer.
                   </p>
                   <Button type="button" size="sm" disabled={isGenerating} onClick={() => formRef.current?.requestSubmit()}>
-                    <RefreshCw className="mr-2 h-4 w-4" />
+                    <RefreshCw className="size-4" aria-hidden />
                     Relancer la génération
                   </Button>
                 </div>
               )}
-              <SaveGrid grid={gridData} saved={saved} onSaved={setSaved} />
-              <div className="flex justify-center">
-                <PrintGrid grid={gridData} />
-              </div>
-              <GridDisplay gridData={gridData} unplaced={unplaced} />
+              <ResultatGrille grid={gridData} onEcrire={actions.ecrire}>
+                <ActionsGrille
+                  grid={gridData}
+                  saved={saved}
+                  actions={actions}
+                  disabled={isGenerating}
+                  onRegenerate={() => formRef.current?.requestSubmit()}
+                />
+              </ResultatGrille>
+              <MotsDeLaGrille grid={gridData} unplaced={unplaced} />
             </div>
           ) : (
-            !failure && (
-              <div className="flex min-h-[320px] flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center text-muted-foreground">
-                {isGenerating && search ? (
-                  <SearchProgress search={search} />
-                ) : (
-                  <>
-                    <Grid3x3 className="h-8 w-8 opacity-40" />
-                    <p className="mt-3 text-sm">Ta grille apparaîtra ici.</p>
-                  </>
-                )}
-              </div>
-            )
+            !failure && <AvantLaGrille size={size} />
           )}
         </section>
       </div>
+      <Languette ecran="generer" visible={Boolean(gridData) && !isGenerating} />
     </main>
+  );
+}
+
+/**
+ * Avant la première grille (maquettes B7) : la grille grisée « Ta grille apparaîtra ici », à la taille choisie, et
+ * les quatre étapes.
+ */
+function AvantLaGrille({ size }: { size: GridSize | null }) {
+  const cote = size ? Math.max(12, Math.min(26, Math.floor(300 / Math.max(size.width, size.height)))) : 20;
+  return (
+    <div className="space-y-8">
+      <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,240px)]">
+        <div className="relative flex justify-center">
+          {size && (
+            <div
+              aria-hidden
+              className="grid border-[1.5px] border-foreground/30 opacity-70"
+              style={{ gridTemplateColumns: `repeat(${size.width}, ${cote}px)`, gridAutoRows: `${cote}px` }}
+            >
+              {Array.from({ length: size.width * size.height }, (_, i) => (
+                <span key={i} className="border-[0.5px] border-foreground/15 bg-case-def/60" />
+              ))}
+            </div>
+          )}
+          <p className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[20px] bg-background px-5 py-3 text-center shadow-[0_6px_20px_rgba(23,21,15,0.12)]">
+            <span className="block text-[15px] font-semibold">Ta grille apparaîtra ici</span>
+            {size && <span className="block text-sm tabular-nums text-attenue">{size.width} × {size.height}</span>}
+          </p>
+        </div>
+        <div>
+          <h2 className="text-[28px] leading-[1.1] font-extrabold tracking-[-0.02em]">Ta première grille en quelques secondes</h2>
+          <p className="mt-3 text-[16px] text-attenue">
+            Ajoute un ou deux mots qui comptent pour toi, choisis une taille, puis « Générer la grille ».
+          </p>
+        </div>
+      </div>
+      <ol className="grid gap-6 rounded-[28px] bg-sauge p-6 sm:grid-cols-2 md:p-7">
+        {[
+          ["Générer", "Le moteur remplit la grille autour de tes mots."],
+          ["Modifier", "Tu changes un mot, une lettre, à ton goût."],
+          ["Définir", "Tu écris tes définitions, avec de l’aide."],
+          ["Imprimer", "Un PDF prêt à offrir, ou un lien pour jouer en ligne."],
+        ].map(([titre, texte], index) => (
+          <li key={titre} className="flex gap-3">
+            <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-[15px] font-bold ${index === 0 ? "bg-jaune" : "bg-background"}`}>
+              {index + 1}
+            </span>
+            <span>
+              <span className="block text-[17px] font-bold">{titre}</span>
+              <span className="block text-[15px] text-attenue">{texte}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }

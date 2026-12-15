@@ -2,7 +2,8 @@ import type { GridData } from "@/components/grid/grid-display";
 import type { Clue } from "@/components/grid/grid-svg";
 
 /** La clé d'une définition, comme `clueKey` de grid-svg (module client : on ne l'importe pas côté serveur) */
-const keyOf = (clue: Pick<Clue, "x" | "y" | "direction">) => `${clue.x}-${clue.y}-${clue.direction}`;
+const keyOf = (clue: Pick<Clue, "x" | "y" | "direction">) =>
+  `${clue.x}-${clue.y}-${clue.direction}`;
 
 /**
  * Les grilles à jouer des articles et du jour.
@@ -22,18 +23,45 @@ export type MiniGridSpec = {
   rows: string[];
   /** Le texte de chaque définition, par mot (« CECI » : « Pas cela ») */
   clues: Record<string, string>;
+  /**
+   * Séparations en pointillés des expressions (« POMMEDETERRE » : [5, 7]), par clé de mot « x-y-direction », telles
+   * que le générateur les a données. Facultatif : les grilles d'avant le champ `breaks` n'en ont pas.
+   */
+  breaks?: Record<string, number[]>;
   /** Mot mystère (#218) : une case par lettre, dans l'ordre. Facultatif : toutes les grilles n'en ont pas. */
-  mystery?: { word: string; cells: { x: number; y: number }[] };
+  mystery?: { word: string; cells: { x: number; y: number }[]; clue?: string };
 };
 
 /** Une grille générée, telle que l'API l'a rendue, avec la requête qui l'a produite */
 export type GeneratedGrid = {
   request: Record<string, unknown>;
-  response: { grid: { width: number; height: number; cells: { x: number; y: number; char: string; is_black: boolean }[]; words: { text: string; x: number; y: number; direction: string }[]; mystery?: { word: string; seed: number | null; cells: { x: number; y: number }[] } } };
+  response: {
+    grid: {
+      width: number;
+      height: number;
+      cells: { x: number; y: number; char: string; is_black: boolean }[];
+      words: {
+        text: string;
+        x: number;
+        y: number;
+        direction: string;
+        breaks?: number[];
+      }[];
+      mystery?: {
+        word: string;
+        seed: number | null;
+        cells: { x: number; y: number }[];
+        clue?: string;
+      };
+    };
+  };
 };
 
 /** La grille d'un article à partir de la réponse du générateur, et ses définitions écrites à la main */
-export function specFromGeneration({ response: { grid } }: GeneratedGrid, clues: Record<string, string>): MiniGridSpec {
+export function specFromGeneration(
+  { response: { grid } }: GeneratedGrid,
+  clues: Record<string, string>,
+): MiniGridSpec {
   const at = new Map(grid.cells.map((cell) => [`${cell.x}-${cell.y}`, cell]));
   const rows = Array.from({ length: grid.height }, (_, y) =>
     Array.from({ length: grid.width }, (_, x) => {
@@ -41,14 +69,48 @@ export function specFromGeneration({ response: { grid } }: GeneratedGrid, clues:
       return !cell || cell.is_black ? "#" : cell.char;
     }).join(""),
   );
-  const spec: MiniGridSpec = { rows, clues, mystery: grid.mystery ? { word: grid.mystery.word, cells: grid.mystery.cells } : undefined };
-  const expected = grid.words.map((word) => `${word.text}-${word.x}-${word.y}-${word.direction}`).sort().join(" ");
-  const found = buildMiniGrid(spec).words.map((word) => `${word.text}-${word.x}-${word.y}-${word.direction}`).sort().join(" ");
-  if (expected !== found) throw new Error(`Les mots de la grille ne sont pas ceux du générateur : ${found} / ${expected}`);
+  const breaks = Object.fromEntries(
+    grid.words
+      .filter((word) => word.breaks?.length)
+      .map((word) => [
+        `${word.x}-${word.y}-${word.direction}`,
+        word.breaks as number[],
+      ]),
+  );
+  const spec: MiniGridSpec = {
+    rows,
+    clues,
+    breaks: Object.keys(breaks).length ? breaks : undefined,
+    mystery: grid.mystery
+      ? {
+          word: grid.mystery.word,
+          cells: grid.mystery.cells,
+          ...(grid.mystery.clue ? { clue: grid.mystery.clue } : {}),
+        }
+      : undefined,
+  };
+  const expected = grid.words
+    .map((word) => `${word.text}-${word.x}-${word.y}-${word.direction}`)
+    .sort()
+    .join(" ");
+  const found = buildMiniGrid(spec)
+    .words.map((word) => `${word.text}-${word.x}-${word.y}-${word.direction}`)
+    .sort()
+    .join(" ");
+  if (expected !== found)
+    throw new Error(
+      `Les mots de la grille ne sont pas ceux du générateur : ${found} / ${expected}`,
+    );
   return spec;
 }
 
-export type MiniWord = { text: string; x: number; y: number; direction: "across" | "down"; cells: string[] };
+export type MiniWord = {
+  text: string;
+  x: number;
+  y: number;
+  direction: "across" | "down";
+  cells: string[];
+};
 
 export type MiniGrid = {
   grid: GridData;
@@ -72,14 +134,23 @@ const EXITS: Record<string, "right" | "bottom"> = {
   [BENT_DOWN_RIGHT]: "bottom",
 };
 
-export function buildMiniGrid({ rows, clues, mystery }: MiniGridSpec): MiniGrid {
+export function buildMiniGrid({
+  rows,
+  clues,
+  breaks,
+  mystery,
+}: MiniGridSpec): MiniGrid {
   const height = rows.length;
   const width = rows[0]?.length ?? 0;
-  if (!height || rows.some((row) => row.length !== width || !/^[#A-Z]+$/.test(row))) {
+  if (
+    !height ||
+    rows.some((row) => row.length !== width || !/^[#A-Z]+$/.test(row))
+  ) {
     throw new Error(`Grille mal formée : ${rows.join(" / ")}`);
   }
   const isDefinition = (x: number, y: number) => rows[y]?.[x] === "#";
-  const isLetter = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && !isDefinition(x, y);
+  const isLetter = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < width && y < height && !isDefinition(x, y);
 
   const words: MiniWord[] = [];
   for (const direction of ["across", "down"] as const) {
@@ -104,13 +175,26 @@ export function buildMiniGrid({ rows, clues, mystery }: MiniGridSpec): MiniGrid 
     let place: [number, number, string] | null = null;
     if (direction === "across") {
       if (x > 0 && isDefinition(x - 1, y)) place = [x - 1, y, RIGHT];
-      else if (y > 0 && isDefinition(x, y - 1)) place = [x, y - 1, BENT_DOWN_RIGHT];
+      else if (y > 0 && isDefinition(x, y - 1))
+        place = [x, y - 1, BENT_DOWN_RIGHT];
     } else if (y > 0 && isDefinition(x, y - 1)) place = [x, y - 1, DOWN];
-    else if (x > 0 && isDefinition(x - 1, y)) place = [x - 1, y, BENT_RIGHT_DOWN];
+    else if (x > 0 && isDefinition(x - 1, y))
+      place = [x - 1, y, BENT_RIGHT_DOWN];
     if (!place) throw new Error(`Aucune case pour définir ${word.text}`);
-    if (!clues[word.text]) throw new Error(`${word.text} n'a pas de définition`);
+    if (!clues[word.text])
+      throw new Error(`${word.text} n'a pas de définition`);
     const [cell_x, cell_y, arrow] = place;
-    return { text: word.text, x, y, direction, length: word.text.length, cell_x, cell_y, arrow, exit: EXITS[arrow] };
+    return {
+      text: word.text,
+      x,
+      y,
+      direction,
+      length: word.text.length,
+      cell_x,
+      cell_y,
+      arrow,
+      exit: EXITS[arrow],
+    };
   });
 
   // Une case définition porte au plus deux définitions, jamais deux du même côté (grid-svg les coupe ainsi)
@@ -118,27 +202,44 @@ export function buildMiniGrid({ rows, clues, mystery }: MiniGridSpec): MiniGrid 
   for (const clue of gridClues) {
     const key = `${clue.cell_x}-${clue.cell_y}`;
     const sides = [...(exits.get(key) ?? []), clue.exit ?? ""];
-    if (new Set(sides).size !== sides.length) throw new Error(`Case ${key} : deux définitions du même côté`);
+    if (new Set(sides).size !== sides.length)
+      throw new Error(`Case ${key} : deux définitions du même côté`);
     exits.set(key, sides);
   }
-  const unused = Object.keys(clues).filter((text) => !words.some((word) => word.text === text));
-  if (unused.length) throw new Error(`Définitions sans mot : ${unused.join(", ")}`);
+  const unused = Object.keys(clues).filter(
+    (text) => !words.some((word) => word.text === text),
+  );
+  if (unused.length)
+    throw new Error(`Définitions sans mot : ${unused.join(", ")}`);
 
   const solution: Record<string, string> = {};
-  rows.forEach((row, y) => [...row].forEach((char, x) => char !== "#" && (solution[`${x}-${y}`] = char)));
+  rows.forEach((row, y) =>
+    [...row].forEach(
+      (char, x) => char !== "#" && (solution[`${x}-${y}`] = char),
+    ),
+  );
 
   // Le mot mystère (#218) : chaque case doit porter la lettre qu'on attend d'elle, sans quoi la rangée mentirait
   if (mystery) {
     const letters = mystery.word.replaceAll(" ", "");
     if (mystery.cells.length !== letters.length) {
-      throw new Error(`Mot mystère ${mystery.word} : ${mystery.cells.length} cases pour ${letters.length} lettres`);
+      throw new Error(
+        `Mot mystère ${mystery.word} : ${mystery.cells.length} cases pour ${letters.length} lettres`,
+      );
     }
-    if (new Set(mystery.cells.map(({ x, y }) => `${x}-${y}`)).size !== mystery.cells.length) {
-      throw new Error(`Mot mystère ${mystery.word} : une case y est numérotée deux fois`);
+    if (
+      new Set(mystery.cells.map(({ x, y }) => `${x}-${y}`)).size !==
+      mystery.cells.length
+    ) {
+      throw new Error(
+        `Mot mystère ${mystery.word} : une case y est numérotée deux fois`,
+      );
     }
     mystery.cells.forEach(({ x, y }, index) => {
       if (rows[y]?.[x] !== letters[index]) {
-        throw new Error(`Mot mystère ${mystery.word} : la case ${x}-${y} ne porte pas la lettre ${letters[index]}`);
+        throw new Error(
+          `Mot mystère ${mystery.word} : la case ${x}-${y} ne porte pas la lettre ${letters[index]}`,
+        );
       }
     });
   }
@@ -149,15 +250,38 @@ export function buildMiniGrid({ rows, clues, mystery }: MiniGridSpec): MiniGrid 
       height,
       layout: "article",
       seed: null,
-      cells: rows.flatMap((row, y) => [...row].map((char, x) => ({ x, y, char: char === "#" ? "" : char, is_black: char === "#" }))),
-      words: words.map(({ text, x, y, direction }) => ({ text, x, y, direction, source: "common" })),
+      cells: rows.flatMap((row, y) =>
+        [...row].map((char, x) => ({
+          x,
+          y,
+          char: char === "#" ? "" : char,
+          is_black: char === "#",
+        })),
+      ),
+      words: words.map(({ text, x, y, direction }) => ({
+        text,
+        x,
+        y,
+        direction,
+        source: "common",
+        breaks: breaks?.[keyOf({ x, y, direction })],
+      })),
       fill_ratio: 1,
       wish_ratio: 0,
       must_words: [],
       clues: gridClues,
-      mystery: mystery ? { word: mystery.word, seed: null, cells: mystery.cells } : undefined,
+      mystery: mystery
+        ? {
+            word: mystery.word,
+            seed: null,
+            cells: mystery.cells,
+            ...(mystery.clue ? { clue: mystery.clue } : {}),
+          }
+        : undefined,
     },
-    definitions: Object.fromEntries(gridClues.map((clue) => [keyOf(clue), clues[clue.text]])),
+    definitions: Object.fromEntries(
+      gridClues.map((clue) => [keyOf(clue), clues[clue.text]]),
+    ),
     cluesByWord: clues,
     words,
     solution,

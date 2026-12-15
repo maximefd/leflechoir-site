@@ -12,11 +12,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from "@/contexts/auth-context";
 import { GridThumbnail } from "@/components/grid/grid-thumbnail";
+import { GrillesSurAppareil } from "@/components/grid/grilles-appareil";
 
 type SavedGrid = {
   id: number;
   name: string;
   layout: string;
+  type?: string;
   width: number;
   height: number;
   seed: number | null;
@@ -105,7 +107,7 @@ export function SavedGridsClientLayout() {
   return (
     <main className="container mx-auto max-w-5xl p-4 md:p-8">
       <div className="text-center">
-        <h1 className="text-3xl font-bold tracking-tight md:text-4xl">Mes grilles</h1>
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Mes grilles</h1>
         <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
           Les grilles que tu as conservées, telles qu&apos;elles ont été produites — et telles que
           tu les as corrigées depuis.
@@ -117,23 +119,13 @@ export function SavedGridsClientLayout() {
         </div>
       </div>
 
+      {isAuthenticated && <GrillesSurAppareil connecte />}
+
       {isSessionLoading || (isAuthenticated && isLoading) ? (
         <p className="mt-8 text-center text-sm text-muted-foreground">Chargement…</p>
       ) : !isAuthenticated ? (
-        <div className="mx-auto mt-8 max-w-xl rounded-lg border bg-secondary/20 p-6 text-center">
-          <h2 className="font-semibold">Un compte est nécessaire ici</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-            Conserver une grille demande un endroit où la ranger. Générer, en revanche, marche en invité.
-          </p>
-          <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
-            <Button asChild size="sm">
-              <Link href="/register">Créer un compte</Link>
-            </Button>
-            <Button asChild size="sm" variant="outline">
-              <Link href="/grid">Générer une grille</Link>
-            </Button>
-          </div>
-        </div>
+        // Sans compte : les grilles gardées sur cet appareil (ADR 0041)
+        <GrillesSurAppareil connecte={false} />
       ) : error ? (
         <p className="mt-8 text-center text-sm text-destructive">{error.message}</p>
       ) : (grids ?? []).length === 0 ? (
@@ -232,7 +224,7 @@ export function SavedGridsClientLayout() {
                         rien et encombrerait la navigation au clavier.
                       */}
                       <div className="flex h-12 w-11 shrink-0 items-center">
-                        <GridThumbnail shape={grid.shape} className="max-h-12" />
+                        <GridThumbnail shape={grid.shape} croises={grid.type === "crossword"} className="max-h-12" />
                       </div>
 
                       <div className="min-w-0 flex-1">

@@ -3,7 +3,9 @@
  * (ChatGPT, Claude, Perplexity, les réponses IA de Google et de Bing) autant que pour les visiteurs. Chaque réponse
  * tient seule, en deux ou trois phrases, et ne dit que ce que le site fait aujourd'hui : une IA la reprend telle
  * quelle. Les questions sont celles qu'on pose vraiment à un moteur (« comment créer des mots fléchés
- * gratuitement »…). Elles s'affichent sous l'accueil et alimentent ses données structurées `FAQPage`.
+ * gratuitement »…). Les cinq de l'accueil (charte B7, ordre validé par l'auteur le 10/12/2026) s'affichent ouvertes à
+ * déplier ; les autres (`QUESTIONS_PLUS`) viennent dessous, sous « Plus de questions ». Toutes alimentent les données
+ * structurées `FAQPage` de l'accueil et `llms.txt`.
  */
 import { site } from "@/config/site";
 import type { QuestionFaq } from "@/content/mots/faq-longueur";
@@ -12,15 +14,45 @@ export const QUESTIONS_ACCUEIL: QuestionFaq[] = [
   {
     question: "Comment créer des mots fléchés gratuitement ?",
     reponse:
-      `Sur ${site.name}, choisis un format de grille, ajoute si tu veux les mots que tu tiens à y voir, et le générateur remplit la grille en quelques secondes. ` +
-      `Tu peux aussi la construire toi-même, case par case, avec un compte gratuit. ` +
-      `Dans les deux cas, les définitions restent à écrire : c’est là que la grille devient la tienne.`,
+      `Choisis une taille de grille, ajoute si tu veux les mots que tu tiens à y voir, et le moteur remplit la grille en quelques secondes. ` +
+      `Tu peux aussi la construire toi-même, mot par mot. Dans les deux cas, tu écris ensuite les définitions : c’est là que la grille devient la tienne.`,
     liens: [
       { texte: "Générer une grille", href: "/grid" },
       { texte: "Créer à la main", href: "/grids/new" },
       { texte: "Le guide pas à pas", href: "/creer-des-mots-fleches" },
     ],
   },
+  {
+    question: "Peut-on mettre ses propres mots dans la grille ?",
+    reponse:
+      `Oui. Avant de générer, tu donnes tes mots : un prénom, une ville, un souvenir. Chacun est obligatoire ou seulement souhaité, et le moteur construit la grille autour. ` +
+      `À la main, tu les poses où tu veux.`,
+  },
+  {
+    question: `Peut-on créer des mots croisés avec ${site.name} ? Quelle différence ?`,
+    reponse:
+      `Oui. Dans les mots fléchés, les définitions sont dans la grille, dans des cases grisées avec une flèche. ` +
+      `Dans les mots croisés, la grille n’a que des lettres et des cases noires, et les définitions sont numérotées à côté. ` +
+      `Les mots croisés se créent à la main ; leur génération automatique arrive bientôt.`,
+    liens: [{ texte: "Créer des mots croisés", href: "/creer-des-mots-croises" }],
+  },
+  {
+    question: "Faut-il créer un compte ?",
+    reponse:
+      `Non. Tu crées, modifies et imprimes ta grille sans compte : elle est gardée sur ton appareil. ` +
+      `Un compte gratuit sert à la retrouver partout, à la partager pour qu’un proche la joue en ligne et à garder tes listes de mots.`,
+  },
+  {
+    question: "Comment imprimer une grille de mots fléchés ?",
+    reponse:
+      `À la dernière étape de l’éditeur, choisis « Imprimer en PDF ». ` +
+      `Tu obtiens la grille vierge avec tes définitions, au format A4, et la solution en page 2.`,
+  },
+];
+
+/** Les autres questions, hors de l'accueil : elles restent dans `llms.txt`, ce que lisent les assistants IA */
+export const QUESTIONS_PLUS: QuestionFaq[] = [
+  ] = [
   // Ajoutée le 15/11/2026 (essai de découverte : ChatGPT a donné le générateur et des étapes à la main, pas le lien)
   {
     question: "ChatGPT ou Claude peuvent-ils me préparer une grille de mots fléchés ?",
@@ -67,28 +99,10 @@ export const QUESTIONS_ACCUEIL: QuestionFaq[] = [
     liens: [{ texte: "L’API pour les développeurs", href: "/developpeurs" }],
   },
   {
-    question: "Faut-il créer un compte ?",
-    reponse:
-      `Non pour générer une grille, l’imprimer, chercher un mot ou jouer la grille du jour. ` +
-      `Un compte gratuit sert à conserver tes grilles, à les retoucher, à écrire leurs définitions dans le site et à tenir tes propres dictionnaires de mots.`,
-  },
-  {
-    question: "Peut-on mettre ses propres mots dans la grille ?",
-    reponse:
-      `Oui. Un mot obligatoire est placé à coup sûr, un mot souhaité l’est autant que possible. ` +
-      `Avant la génération, le site estime les chances de chaque mot et te prévient quand l’un d’eux risque d’empêcher la grille de se remplir.`,
-  },
-  {
     question: "Quelles tailles de grille sont proposées ?",
     reponse:
       `Onze formats, de la petite grille de 6 × 6 cases à la grande de 13 × 18. ` +
       `Chacun reprend une disposition des cases définitions relevée sur de vraies grilles publiées, avec les mots qui partent du bord comme sur papier.`,
-  },
-  {
-    question: "Comment imprimer une grille de mots fléchés ?",
-    reponse:
-      `Une fois la grille générée, le bouton « Imprimer » donne un PDF, même sans compte : la grille avec ses cases définitions vides, à remplir à la main, puis sa solution. ` +
-      `Avec un compte, tes définitions s’impriment dans les cases.`,
   },
   {
     question: "Comment trouver un mot quand il manque des lettres ?",
@@ -106,12 +120,5 @@ export const QUESTIONS_ACCUEIL: QuestionFaq[] = [
       `Oui : chaque jour, une nouvelle grille de mots fléchés à jouer dans le navigateur, sur téléphone comme sur ordinateur, gratuitement et sans compte. ` +
       `Elle se joue aussi bien au doigt qu’au clavier, et la solution reste à portée de main.`,
     liens: [{ texte: "La grille du jour", href: "/jouer" }],
-  },
-  {
-    question: "Mots fléchés ou mots croisés : quelle différence ?",
-    reponse:
-      `Dans les mots croisés, les définitions sont numérotées en marge et des cases noires séparent les mots. ` +
-      `Dans les mots fléchés, chaque définition est écrite dans une case de la grille, et une flèche indique où part le mot : on n’a jamais besoin de quitter la grille des yeux.`,
-    liens: [{ texte: "Le jeu dans le monde", href: "/articles/mots-fleches-dans-le-monde" }],
   },
 ];

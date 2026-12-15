@@ -21,7 +21,16 @@ const PADDING = 0.5;
  * grille compte de cases, et un 13×18 finissait avec un filet deux fois plus fin qu'un 6×7. */
 const FRAME_PX = 2;
 
-export function GridThumbnail({ shape, className = "" }: { shape: string[]; className?: string }) {
+export function GridThumbnail({
+  shape,
+  croises = false,
+  className = "",
+}: {
+  shape: string[];
+  /** Mots croisés : les cases `x` sont des cases noires, et se dessinent noires. */
+  croises?: boolean;
+  className?: string;
+}) {
   const height = shape.length;
   const width = shape[0]?.length ?? 0;
   if (!height || !width) return null;
@@ -37,7 +46,7 @@ export function GridThumbnail({ shape, className = "" }: { shape: string[]; clas
       {shape.flatMap((row, y) =>
         [...row].map((cell, x) =>
           cell === "x" ? (
-            <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#b9b5ac" />
+            <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={croises ? "#17150f" : "#b9b5ac"} />
           ) : null,
         ),
       )}

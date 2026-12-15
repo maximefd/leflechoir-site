@@ -32,7 +32,7 @@ test("une première grille à la main est guidée jusqu'aux définitions", async
   await page.getByLabel("Email").fill(`main_${Date.now()}@test.com`);
   await page.getByLabel("Mot de passe").fill("TestPassword123");
   await page.getByRole("button", { name: "Créer un compte" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 
   // L'outil est dans le menu du haut, et il conseille de commencer petit
   await page.getByRole("link", { name: "Créer à la main" }).first().click();
@@ -69,7 +69,7 @@ test("une première grille à la main est guidée jusqu'aux définitions", async
 
   // Étape 5 : grille remplie. L'auteur passe aux définitions par le bouton du panneau, pas par le tutoriel
   await expect(etape(page, 5)).toBeVisible();
-  await page.getByRole("button", { name: "Les mots me conviennent : écrire les définitions" }).click();
+  await page.getByRole("button", { name: "Passer aux définitions" }).click();
   await expect(etape(page, 6)).toBeVisible();
 
   // Étapes 6 à 8 : une définition, puis toutes
@@ -87,7 +87,7 @@ test("une première grille à la main est guidée jusqu'aux définitions", async
   // La proposition au catalogue est retirée (#221) : l'export part directement
   await expect(page.getByRole("button", { name: "Proposer au catalogue" })).toHaveCount(0);
   const pdf = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Grille seule (PDF)" }).click();
+  await page.getByRole("button", { name: "PDF sans la solution" }).click();
   expect((await pdf).suggestedFilename()).toMatch(/\.pdf$/);
   await expect(page.getByRole("dialog", { name: "Ta mise en page n'existe pas encore" })).toHaveCount(0);
 });
@@ -99,7 +99,7 @@ test("une grille à la main peut partir d'une grille de magazine tirée au hasar
   await page.getByLabel("Email").fill(`magazine_${Date.now()}@test.com`);
   await page.getByLabel("Mot de passe").fill("TestPassword123");
   await page.getByRole("button", { name: "Créer un compte" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 
   await page.goto("/grids/new");
   // Plus de galerie de mises en page toutes faites (#221)

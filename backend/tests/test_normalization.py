@@ -90,3 +90,32 @@ def test_the_migration_normalizes_existing_words_and_merges_duplicates(test_app,
     assert [tuple(row) for row in words] == [
         ("CHAT", "chat", ""), ("COEUR", "cœur", "Organe"), ("PORTEMONNAIE", "porte-monnaie", "Petite bourse"),
     ]
+
+
+@pytest.mark.parametrize("written, expected", [
+    ("pomme de terre", (5, 7)),
+    ("arc-en-ciel", (3, 5)),
+    ("abri anti-atomique", (4, 8)),
+    ("aujourd'hui", ()),
+    ("à l'aise", (1,)),
+    ("cœur-de-bœuf", (5, 7)),
+    ("porte", ()),
+    ("  trop - tard ", (4,)),
+    ("", ()),
+])
+def test_word_breaks_count_normalized_letters(written, expected):
+    from normalization import word_breaks
+    assert word_breaks(written) == expected
+
+
+def test_word_breaks_of_a_non_string_is_empty():
+    from normalization import word_breaks
+    assert word_breaks(None) == ()
+
+
+def test_common_breaks_is_the_intersection_of_the_written_forms():
+    from normalization import common_breaks
+    assert common_breaks(["à bout", "about"]) == ()
+    assert common_breaks(["abri anti-atomique", "abri antiatomique"]) == (4,)
+    assert common_breaks(["pomme de terre"]) == (5, 7)
+    assert common_breaks([]) == ()

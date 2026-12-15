@@ -1,6 +1,6 @@
 import { site } from "@/config/site";
 import { PUBLISHED } from "@/content/articles";
-import { QUESTIONS_ACCUEIL } from "@/content/faq-accueil";
+import { QUESTIONS_ACCUEIL, QUESTIONS_PLUS } from "@/content/faq-accueil";
 import { LIEN_PREPARE_EXEMPLE, LIEN_PREPARE_PARAMETRES } from "@/content/lien-prepare";
 import { PAGES_LONGUEUR } from "@/content/mots/longueurs";
 
@@ -15,12 +15,12 @@ export function GET() {
     "",
     `> ${site.description}`,
     "",
-    `${site.name} est un site français, gratuit, pour créer des grilles de mots fléchés : un générateur qui remplit une grille autour des mots choisis, un éditeur pour la construire à la main, une recherche de mots par motif, et une grille à jouer chaque jour. Générer, imprimer en PDF, chercher et jouer se font sans compte ; un compte gratuit sert à conserver ses grilles, écrire leurs définitions et tenir ses dictionnaires.`,
+    `${site.name} est un site français, gratuit, pour créer des grilles de mots fléchés : un générateur qui remplit une grille autour des mots choisis, un éditeur pour la construire à la main, une recherche de mots par motif, et une grille à jouer chaque jour. Générer, imprimer en PDF, chercher, jouer et commencer une grille à la main (gardée dans le navigateur) se font sans compte ; un compte gratuit sert à conserver ses grilles, les imprimer depuis l'éditeur et tenir ses dictionnaires.`,
     "",
     "## Outils",
     "",
     lien("Générer une grille", "/grid", "trois tailles d'un clic (petite 7 × 9, moyenne 10 × 13, grande 13 × 16) ou la taille de son choix, de 5 à 20 cases de côté ; mots obligatoires et souhaités, mot mystère ; PDF de la grille et de sa solution ; sans compte."),
-    lien("Créer une grille à la main", "/grids/new", "l'éditeur : la taille de son choix, les cases définitions où l'on veut, et pour chaque emplacement les mots qui gardent les croisements valides (compte gratuit)."),
+    lien("Créer une grille à la main", "/grids/new", "l'éditeur : la taille de son choix, les cases définitions où l'on veut, et pour chaque emplacement les mots qui gardent les croisements valides ; sans compte, la grille reste dans le navigateur, un compte gratuit la conserve et l'imprime."),
     lien("Chercher un mot", "/search", "les lettres connues et un ? par case vide : P??LE donne PERLE, POELE, PELLE…"),
     lien("Mots fléchés du jour", "/jouer", "une nouvelle grille chaque jour, à jouer dans le navigateur, sur téléphone comme sur ordinateur."),
     lien("Avec ChatGPT, Claude ou Le Chat", "/mots-fleches-ia", `le connecteur ${site.nameAfterDe} pour Claude, ChatGPT et Le Chat (${site.connectorUrl}) : l'assistant écrit les définitions, le moteur construit la grille et les vérifie.`),
@@ -46,7 +46,7 @@ export function GET() {
     "",
     "## Questions fréquentes",
     "",
-    ...QUESTIONS_ACCUEIL.flatMap(({ question, reponse }) => [`### ${question}`, "", reponse, ""]),
+    ...[...QUESTIONS_ACCUEIL, ...QUESTIONS_PLUS].flatMap(({ question, reponse }) => [`### ${question}`, "", reponse, ""]),
     "## Le site",
     "",
     lien(`Qui fait ${site.name}`, "/a-propos", "un auteur de mots fléchés, en France ; d'où viennent les grilles et les mots."),

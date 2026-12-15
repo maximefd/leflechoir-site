@@ -19,9 +19,9 @@ export function MySuggestions() {
   });
 
   return (
-    <section className="space-y-3 rounded-lg border p-6">
+    <section className="space-y-3 rounded-[20px] border-[1.5px] border-trait p-6">
       <div>
-        <h2 className="text-lg font-semibold">Mes suggestions de mots</h2>
+        <h2 className="text-[20px] font-bold">Mes suggestions de mots</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Les mots que tu as signalés ou proposés. Chacun est relu avant que le lexique change.
         </p>

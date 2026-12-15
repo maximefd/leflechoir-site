@@ -21,7 +21,7 @@ export function SuggestWord({ word, kind, source }: { word: string; kind: "remov
       await apiFetch("/api/suggestions", { method: "POST", body: { kind, word, source } });
       setState("done");
       toast.success(kind === "remove"
-        ? `« ${word} » signalé, merci : il sera relu avant d'être retiré.`
+        ? `Signalé, merci. Je relis ${word} avant de le retirer du lexique.`
         : `« ${word} » proposé, merci : il sera relu avant d'être ajouté.`);
     } catch (error) {
       setState("idle");
@@ -30,10 +30,11 @@ export function SuggestWord({ word, kind, source }: { word: string; kind: "remov
   };
 
   if (kind === "remove") {
-    const label = state === "done" ? `« ${word} » est signalé` : `Signaler « ${word} » : il ne devrait pas être dans le lexique`;
+    // Maquette V-Signaler (choix B, 10/12/2026) : le drapeau seul, et l'infobulle « Signaler un mot »
+    const label = state === "done" ? `${word} est signalé` : `Signaler un mot : ${word}`;
     return (
-      <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground"
-        disabled={state !== "idle"} onClick={send} aria-label={label} title={label}>
+      <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+        disabled={state !== "idle"} onClick={send} aria-label={label} title={state === "done" ? "Signalé, merci" : "Signaler un mot"}>
         {state === "sending" ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
           : state === "done" ? <Check className="h-3.5 w-3.5 text-emerald-600" />
           : <Flag className="h-3.5 w-3.5" />}

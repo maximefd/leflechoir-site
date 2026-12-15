@@ -59,24 +59,24 @@ test("/mots présente les outils de 2 à 10 lettres, et leurs pages par initiale
     "href", "/mots/huit-lettres/finissant-par-ion");
 });
 
-test("le pied de page mène à /mots, et /mots à chaque longueur", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("contentinfo").getByRole("link", { name: "Listes de mots" }).click();
+test("la page Créer mène à /mots, et /mots à chaque longueur", async ({ page }) => {
+  await page.goto("/creer");
+  await page.getByRole("main").getByRole("link", { name: /^Listes de mots/ }).click();
 
   await expect(page).toHaveURL(/\/mots$/);
   await page.getByRole("link", { name: "Mot de 2 lettres", exact: true }).click();
   await expect(page).toHaveURL(/\/mots\/deux-lettres$/);
 });
 
-test("les listes de mots sont dans la rubrique Outils de l'en-tête", async ({ page }) => {
+test("les listes de mots sont dans la rubrique Créer de l'en-tête", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("banner").getByRole("navigation", { name: "Rubriques" }).getByRole("link", { name: "Outils" }).click();
+  await page.getByRole("banner").getByRole("navigation", { name: "Rubriques" }).getByRole("link", { name: "Créer" }).click();
 
-  await expect(page).toHaveURL(/\/outils$/);
+  await expect(page).toHaveURL(/\/creer$/);
   await page.getByRole("main").getByRole("link", { name: /^Listes de mots/ }).click();
   await expect(page).toHaveURL(/\/mots$/);
   // La rubrique reste allumée dans les pages qu'elle regroupe
-  await expect(page.getByRole("banner").getByRole("link", { name: "Outils" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Créer" }).first()).toHaveAttribute("aria-current", "page");
 });
 
 test("les pages de mots sont hors du sitemap (MOTS_INDEXES, depuis le 20/11/2026), mais toujours en ligne", async ({ page, request }) => {

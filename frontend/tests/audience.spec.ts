@@ -24,7 +24,7 @@ test("une page quittée est comptée, sans cookie ni identifiant", async ({ page
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await page.waitForTimeout(300); // le temps visible d'une vraie page
-  await page.getByRole("link", { name: "Guide", exact: true }).click();
+  await page.getByRole("link", { name: "Le guide", exact: true }).click();
   await expect(page).toHaveURL(/creer-des-mots-fleches/);
 
   await expect.poll(() => seen.beacons.length).toBeGreaterThan(0);
@@ -46,7 +46,7 @@ test("rien n'est écrit dans le navigateur pour mesurer", async ({ page }) => {
   await listen(page);
   await page.goto("/");
   await page.waitForTimeout(300);
-  await page.getByRole("link", { name: "Guide", exact: true }).click();
+  await page.getByRole("link", { name: "Le guide", exact: true }).click();
   await expect(page).toHaveURL(/creer-des-mots-fleches/);
 
   const written = await page.evaluate(() => ({
@@ -62,7 +62,7 @@ test("un refus enregistré dans le navigateur coupe la balise", async ({ page })
   await page.addInitScript(() => window.localStorage.setItem("mesure", "non"));
   await page.goto("/");
   await page.waitForTimeout(300);
-  await page.getByRole("link", { name: "Guide", exact: true }).click();
+  await page.getByRole("link", { name: "Le guide", exact: true }).click();
   await expect(page).toHaveURL(/creer-des-mots-fleches/);
   await page.waitForTimeout(300);
 
@@ -74,7 +74,7 @@ test("Global Privacy Control coupe la balise", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "globalPrivacyControl", { value: true }));
   await page.goto("/");
   await page.waitForTimeout(300);
-  await page.getByRole("link", { name: "Guide", exact: true }).click();
+  await page.getByRole("link", { name: "Le guide", exact: true }).click();
   await expect(page).toHaveURL(/creer-des-mots-fleches/);
   await page.waitForTimeout(300);
 
@@ -110,8 +110,7 @@ test("le pied de page dit que les pages sont comptées, et mène au refus", asyn
   await listen(page);
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
-  await expect(footer).toContainText("Le site compte les pages vues, sans cookie ni identifiant.");
-  await footer.getByRole("link", { name: "Tu peux refuser d'être compté." }).click();
+  await footer.getByRole("link", { name: "Les visites sont comptées sans cookie ni script tiers." }).click();
   await expect(page).toHaveURL(/\/privacy\/?#audience$/);
   await expect(page.getByRole("heading", { name: "Les pages vues, sans cookie" })).toBeVisible();
 });
@@ -130,7 +129,7 @@ test("un navigateur piloté par un robot n'envoie rien", async ({ page }) => {
   const seen = await listen(page, { robot: true });
   await page.goto("/");
   await page.waitForTimeout(300);
-  await page.getByRole("link", { name: "Guide", exact: true }).click();
+  await page.getByRole("link", { name: "Le guide", exact: true }).click();
   await expect(page).toHaveURL(/creer-des-mots-fleches/);
   await page.waitForTimeout(300);
 

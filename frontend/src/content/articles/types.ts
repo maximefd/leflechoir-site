@@ -51,7 +51,10 @@ const WORDS_PER_MINUTE = 230;
 export function textOf(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
   if (Array.isArray(node)) return node.map(textOf).join(" ");
-  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  // Le texte des articles vient de `textes/<slug>.json`, rendu par <Prose paragraphs={…} /> : pas d'enfants à lire
+  if (isValidElement<{ children?: ReactNode; paragraphs?: string[] }>(node)) {
+    return [node.props.paragraphs?.join(" ") ?? "", textOf(node.props.children)].join(" ");
+  }
   return "";
 }
 

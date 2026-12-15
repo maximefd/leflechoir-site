@@ -86,3 +86,15 @@ def test_add_word_to_dictionary(client):
     assert len(data) == 1
     assert data[0]['mot'] == 'TEST'
 
+
+
+def test_la_liste_des_dictionnaires_compte_les_mots_et_montre_les_derniers(client):
+    """Les cartes de « Mes dictionnaires » : nombre de mots et aperçu des trois derniers ajoutés."""
+    headers = get_auth_headers(client, email='cartes@example.com')
+    dico = client.get('/api/dictionaries', headers=headers).get_json()[0]
+    assert dico['word_count'] == 0 and dico['apercu'] == []
+    for mot in ['VALISE', 'ESCALE', 'BOUSSOLE', 'ATLAS']:
+        assert client.post(f"/api/dictionaries/{dico['id']}/words", json={'mot': mot}, headers=headers).status_code == 201
+    dico = client.get('/api/dictionaries', headers=headers).get_json()[0]
+    assert dico['word_count'] == 4
+    assert dico['apercu'] == ['ATLAS', 'BOUSSOLE', 'ESCALE']

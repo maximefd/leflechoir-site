@@ -158,7 +158,7 @@ export function RangeeDeLettres({
             onKeyDown={(event) => toucher(index, event)}
             onPaste={(event) => coller(index, event)}
             onFocus={(event) => event.target.select()}
-            className={`w-full min-w-0 rounded-md border-2 border-input transition-[border-color,box-shadow,transform] duration-150 focus:scale-[1.04] focus:border-amber-500 text-center uppercase text-foreground caret-transparent outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 sm:h-20 sm:text-4xl ${serre ? "h-12 px-0 text-xl" : "h-16 text-3xl"} ${lettre ? "border-amber-400 bg-amber-50" : "bg-background"}`}
+            className={`w-full min-w-0 rounded-none border-2 border-input transition-[border-color,box-shadow,transform] duration-150 focus:scale-[1.04] focus:border-foreground text-center uppercase text-foreground caret-transparent outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 sm:h-20 sm:text-4xl ${serre ? "h-12 px-0 text-xl" : "h-16 text-3xl"} ${lettre ? "border-foreground bg-jaune" : "bg-background"}`}
           />
         ))}
       </div>

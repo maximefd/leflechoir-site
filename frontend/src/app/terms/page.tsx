@@ -14,7 +14,7 @@ export const metadata: Metadata = publicPage({
 export default function TermsPage() {
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8">
-      <h1 className="text-3xl font-bold">Conditions d&apos;utilisation</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Conditions d&apos;utilisation</h1>
       <p className="mt-2 text-sm text-muted-foreground">Dernière mise à jour : 9 novembre 2026</p>
 
       <div className="mt-8 space-y-8 text-muted-foreground">

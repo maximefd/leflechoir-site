@@ -4,6 +4,7 @@ import { formatDate } from "@/components/articles/article-view";
 import { site } from "@/config/site";
 import { LISTED } from "@/content/articles";
 import { readingMinutes } from "@/content/articles/types";
+import { VIGNETTE_GUIDE, VignetteGrille, type Vignette } from "@/components/articles/vignette-grille";
 import { publicPage } from "@/lib/seo";
 
 /**
@@ -26,10 +27,28 @@ const GUIDE = {
   title: "Comment créer des mots fléchés : de l’idée à la grille",
   chapo: "Dessiner la grille, la remplir, écrire les définitions : une grille de 7 sur 9 construite pas à pas, à la main.",
   published: "2026-09-30",
+  draft: false,
 };
 
+type Entree = {
+  href: string;
+  title: string;
+  chapo: string;
+  published: string;
+  minutes: number | null;
+  draft?: boolean;
+  vignette?: Vignette;
+};
+
+const surTitre = (item: Entree) =>
+  <>
+    <time dateTime={item.published}>{formatDate(item.published)}</time>
+    {item.minutes ? ` · ${item.minutes} min de lecture` : " · Le guide"}
+    {item.draft && <span className="ml-2 rounded-full bg-jaune px-2 py-0.5 text-xs font-semibold text-encre">Brouillon</span>}
+  </>;
+
 export default function ArticlesPage() {
-  const items = [
+  const items: Entree[] = [
     ...LISTED.map((article) => ({
       href: `/articles/${article.slug}`,
       title: article.title,
@@ -37,34 +56,67 @@ export default function ArticlesPage() {
       published: article.published,
       minutes: readingMinutes(article),
       draft: article.draft,
+      // L'illustration de l'article lui-même, s'il en a une (sinon, pas de vignette)
+      vignette: article.illustrations?.[0] && { rows: article.illustrations[0].rows, label: article.illustrations[0].titre },
     })),
-    { ...GUIDE, minutes: null, draft: false },
+    { ...GUIDE, minutes: null, vignette: VIGNETTE_GUIDE },
   ].sort((a, b) => b.published.localeCompare(a.published));
+  // À la une : le dernier article publié (un brouillon n'y monte pas)
+  const une = items.find((item) => !item.draft && item.minutes) ?? items[0];
+  const autres = items.filter((item) => item !== une);
 
   return (
-    <main className="container mx-auto max-w-3xl p-4 md:p-8">
-      <h1 className="text-3xl font-bold md:text-4xl">Articles</h1>
-      <p className="mt-4 text-lg text-muted-foreground">
-        Les questions qu’on se pose en fabriquant une grille, le plaisir d’y jouer, les coulisses du métier et le jeu
-        ailleurs dans le monde. Chaque article a sa petite grille à résoudre.
+    <main className="mx-auto max-w-[1200px] px-5 pt-8 pb-4 md:px-10">
+      <h1 className="text-[44px] font-extrabold leading-[0.98] tracking-[-0.03em] md:text-[64px]">Articles</h1>
+      <p className="mt-4 max-w-[52ch] text-[19px] md:text-[21px]">
+        Pour ceux qui jouent comme pour ceux qui créent leurs grilles : des astuces, l’histoire du jeu, quelques
+        expériences. Et dans chaque article, une petite grille à résoudre.
       </p>
-      <ul className="mt-8 space-y-6">
-        {items.map((item) => (
-          <li key={item.href} className="rounded-lg border p-4">
-            <h2 className="text-xl font-semibold">
-              <Link href={item.href} className="hover:text-primary hover:underline">{item.title}</Link>
-            </h2>
-            <p className="mt-2 text-muted-foreground">{item.chapo}</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              <time dateTime={item.published}>{formatDate(item.published)}</time>
-              {item.minutes && ` · ${item.minutes} min de lecture`}
-              {item.draft && <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-foreground">Brouillon</span>}
-            </p>
+
+      <Link
+        href={une.href}
+        className="group mt-10 grid items-center gap-8 rounded-[28px] bg-sauge p-6 text-encre md:grid-cols-[auto_1fr] md:gap-14 md:px-12 md:py-11"
+      >
+        {une.vignette && (
+          <>
+            <span className="md:hidden">
+              <VignetteGrille vignette={une.vignette} taille={28} />
+            </span>
+            <span className="hidden md:block">
+              <VignetteGrille vignette={une.vignette} taille={46} />
+            </span>
+          </>
+        )}
+        <div className="flex flex-col gap-3.5">
+          <span className="text-base text-attenue">{surTitre(une)}</span>
+          <h2 className="text-[30px] font-extrabold leading-[1.04] tracking-[-0.025em] md:text-[44px]">{une.title}</h2>
+          <p className="text-[18px] md:text-[19px]">{une.chapo}</p>
+          <span className="font-semibold underline underline-offset-4 group-hover:decoration-jaune-vif">Lire l’article</span>
+        </div>
+      </Link>
+
+      <ul className="mt-12">
+        {autres.map((item) => (
+          <li key={item.href} className="border-t-2 border-sauge">
+            <Link href={item.href} className="group flex items-start gap-10 py-7 text-encre">
+              <span className="flex min-w-0 max-w-[760px] flex-1 flex-col gap-1.5">
+                <span className="text-base text-attenue">{surTitre(item)}</span>
+                <h2 className="text-[22px] font-extrabold leading-[1.15] tracking-[-0.015em] group-hover:underline group-hover:decoration-jaune-vif md:text-[28px]">
+                  {item.title}
+                </h2>
+                <span className="text-[17px] text-attenue md:text-[18px]">{item.chapo}</span>
+              </span>
+              {item.vignette && (
+                <span className="hidden shrink-0 sm:block">
+                  <VignetteGrille vignette={item.vignette} taille={16} />
+                </span>
+              )}
+            </Link>
           </li>
         ))}
       </ul>
-      <p className="mt-10 text-sm text-muted-foreground">
-        Une question sur les mots fléchés que personne ne traite ? <Link href="/contact" className="underline underline-offset-2">Écris-moi</Link>,
+      <p className="mt-14 text-[17px] text-attenue">
+        Une question sur les mots fléchés que personne ne traite ? <Link href="/contact" className="text-encre underline underline-offset-4">Écris-moi</Link>,
         elle fera peut-être le prochain article {site.nameAfterDe}.
       </p>
     </main>

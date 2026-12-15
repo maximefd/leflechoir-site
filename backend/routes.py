@@ -12,9 +12,10 @@ from flask import Blueprint, Response, abort, jsonify, current_app, request, str
 from flask_jwt_extended import jwt_required, get_current_user, unset_jwt_cookies
 
 # On importe depuis nos modules centraux
+from breaks import annotate_breaks
 from langue_site import du_site, langue_du_site
 from normalization import normalize_pattern, normalize_phrase, normalize_word
-from sens import lookup_for_app as lookup_sens
+from sens import attach_sens, lookup_for_app as lookup_sens
 from models import db, Dictionary, PersonalWord, SavedGrid
 from engine.difficulty import request_difficulty, sur_mesure_difficulty
 from engine.word_repository import WholeLexicon
@@ -28,6 +29,7 @@ from generation_slots import GenerationBusy, generation_slot
 from engine.geometry import GeometryError, generate_geometry, longest_word
 from grid_generator import (GENERATED_SIDES, GEOMETRY_GENERATED, GeometryUnavailableError, GridGenerator,
                             LayoutNotFoundError, generated_must_word_problems)
+from crossword import CROSSWORD, crossword_warnings, grid_type
 from layout_catalog import (available_formats, catalog, fit_by_format, format_slot_count, must_words_fit,
                             suggest_layouts_for)
 from layout_catalog import list_layouts as catalog_entries
@@ -41,6 +43,7 @@ from schemas import (
     GeometryRequest,
     DictionaryUpdateRequest,
     GenerateRequest,
+    GridEditFields,
     GridUpdateRequest,
     SaveGridRequest,
     SlotRef,
@@ -98,9 +101,15 @@ def mystery_word_of(text: str | None):
     return word, None
 
 
-def mystery_json(word: str, seed, positions) -> dict:
-    """Le mot mystère tel qu'il est rendu et gardé : la case n° i + 1 porte la i-ième lettre."""
-    return {"word": word, "seed": seed, "cells": [{"x": x, "y": y} for x, y in positions]}
+def mystery_json(word: str, seed, positions, clue: str | None = None) -> dict:
+    """Le mot mystère tel qu'il est rendu et gardé : la case n° i + 1 porte la i-ième lettre.
+
+    `clue` : sa définition, écrite par l'auteur ; absente du JSON quand il n'y en a pas.
+    """
+    mystery = {"word": word, "seed": seed, "cells": [{"x": x, "y": y} for x, y in positions]}
+    if clue:
+        mystery["clue"] = clue
+    return mystery
 
 
 def mystery_positions(mystery: dict) -> list[tuple[int, int]]:
@@ -161,7 +170,15 @@ def get_dictionaries():
         # On rafraîchit l'objet 'user' pour qu'il contienne le nouveau dictionnaire
         db.session.refresh(user)
 
-    return jsonify([d.to_json() for d in user.dictionaries]), 200
+    # Pour les cartes de « Mes dictionnaires » : combien de mots, et les trois derniers ajoutés en aperçu
+    return jsonify([
+        {
+            **d.to_json(),
+            'word_count': len(d.words),
+            'apercu': [w.mot_affiche for w in sorted(d.words, key=lambda w: w.id, reverse=True)[:3]],
+        }
+        for d in user.dictionaries
+    ]), 200
 
 @main_bp.route('/dictionaries', methods=['POST'])
 @jwt_required()
@@ -491,9 +508,9 @@ def generate_grid():
         if streaming:
             handed_over = True
             return stream_generation(generator, held, user_words=len(set(wish_words) | set(must_words)),
-                                     mystery=(mystery_word, payload.seed))
+                                     mystery=(mystery_word, payload.seed), user=user)
         body, status = generation_outcome(generator, generator.generate())
-        return jsonify(du_site(add_mystery(body, mystery_word, payload.seed)) if status == 200 else body), status
+        return jsonify(du_site(with_breaks(add_mystery(body, mystery_word, payload.seed), user)) if status == 200 else body), status
     finally:
         if not handed_over:
             held.close()
@@ -620,7 +637,7 @@ def expected_end(budget: float | None, patience: float | None, improved_s: float
     return round(budget, 1)
 
 
-def stream_generation(generator, held: contextlib.ExitStack, user_words: int, mystery=("", None)):
+def stream_generation(generator, held: contextlib.ExitStack, user_words: int, mystery=("", None), user=None):
     """Flux SSE de la génération (#209), sur la même route que le JSON.
 
     `progress` (essais, grilles trouvées, record, `expected_s` : la fin attendue, #220) toutes les 0,5 s, `best` (la meilleure grille du moment) à chaque
@@ -647,8 +664,8 @@ def stream_generation(generator, held: contextlib.ExitStack, user_words: int, my
                 record = 0 if best is None else best.score.must_placed + best.score.wish_placed
                 if best is not None and best is not sent_best and now - last_best >= BEST_INTERVAL_S:
                     # Avec son mot mystère : « Garder celle-ci » garde une grille déjà numérotée (#218)
-                    event = sse("best", add_mystery({"grid": generator.best_grid_data(best), "attempts": progress.attempts,
-                                                     "record": record, "words": user_words}, *mystery))
+                    event = sse("best", with_breaks(add_mystery({"grid": generator.best_grid_data(best), "attempts": progress.attempts,
+                                                     "record": record, "words": user_words}, *mystery), user))
                     # Retenu avant l'envoi : le site peut couper le flux dès cet événement reçu
                     sent_best, last_best = best, now
                     yield event
@@ -659,7 +676,7 @@ def stream_generation(generator, held: contextlib.ExitStack, user_words: int, my
                                            "expected_s": expected_end(budget, patience, improved_s)})
                     last_progress = now
             body, status = generation_outcome(generator, generator.succeeded)
-            yield sse("done", du_site(add_mystery(body, *mystery))) if status == 200 else sse("error", {**body, "status": status})
+            yield sse("done", du_site(with_breaks(add_mystery(body, *mystery), user))) if status == 200 else sse("error", {**body, "status": status})
         except GeneratorExit:
             if sent_best is not None:
                 status, body = 200, {"kept": True}
@@ -684,6 +701,47 @@ def stream_generation(generator, held: contextlib.ExitStack, user_words: int, my
 
 # --- GRILLES CONSERVÉES ---
 
+def grid_limit_refusal(user):
+    """Le refus à opposer quand le compte a déjà son maximum de grilles conservées, sinon None."""
+    maximum = current_app.config['MAX_GRIDS_PER_USER']
+    if SavedGrid.query.filter_by(user_id=user.id).count() >= maximum:
+        accord = "s" if maximum > 1 else ""
+        return jsonify({'error': f"Limite atteinte : {maximum} grille{accord} conservée{accord} au maximum.",
+                        'reason': "grid_limit"}), 400
+    return None
+
+
+def blank_grid(payload: BlankGridRequest):
+    """Une grille à remplir à la main, sans rien enregistrer : `(grille, None)`, ou `(None, refus)`.
+
+    Les cases d'un layout du catalogue, ou toutes vides. Partagée par la grille conservée (`/grids/blank`) et le
+    brouillon (`/drafts/blank`, ADR 0038), pour qu'elles ne divergent jamais.
+    """
+    if payload.layout:
+        entry = next((e for e in catalog_entries(current_app.config.get('LAYOUTS_DIR'))
+                      if e["id"] == payload.layout and e["report"]["valid"]), None)
+        if entry is None:
+            return None, (jsonify({"error": "Mise en page introuvable.", "reason": "layout_not_found"}), 404)
+        rows = entry["report"]["rows"]
+        width, height, layout = entry["width"], entry["height"], payload.layout
+    else:
+        width, height, layout = payload.width, payload.height, "manuel"
+        rows = ["-" * width] * height
+    cells = [{"x": x, "y": y, "char": "", "is_black": char == "x"}
+             for y, row in enumerate(rows) for x, char in enumerate(row)]
+    grid = {"width": width, "height": height, "layout": layout, "seed": None, "cells": cells,
+            "words": words_from_cells(cells), "fill_ratio": 0.0, "wish_ratio": 0.0, "must_words": []}
+    if payload.type == CROSSWORD:
+        grid["type"] = CROSSWORD
+    return grid, None
+
+
+def hand_made_name(grid: dict, name: str | None = None) -> str:
+    """Le nom d'une grille faite à la main : celui que l'auteur a choisi, sinon le format et le jour."""
+    genre = "mots croisés" if grid_type(grid) == CROSSWORD else "à la main"
+    return name or f"{grid['width']}×{grid['height']} {genre} du {datetime.now():%d/%m/%Y}"
+
+
 @main_bp.route('/grids', methods=['POST'])
 @jwt_required()
 def save_grid():
@@ -691,10 +749,9 @@ def save_grid():
     user = get_current_user()
     payload = parse_body(SaveGridRequest)
 
-    maximum = current_app.config['MAX_GRIDS_PER_USER']
-    if SavedGrid.query.filter_by(user_id=user.id).count() >= maximum:
-        accord = "s" if maximum > 1 else ""
-        return jsonify({'error': f"Limite atteinte : {maximum} grille{accord} conservée{accord} au maximum.", 'reason': "grid_limit"}), 400
+    refusal = grid_limit_refusal(user)
+    if refusal:
+        return refusal
 
     grid = payload.grid
     # Sans nom choisi, un repère vaut mieux qu'« Grille 37 » : le format et le jour
@@ -703,7 +760,8 @@ def save_grid():
     # Le mot mystère est gardé tel que l'auteur l'a vu, à condition que chaque case porte bien sa lettre
     mystery = None
     if grid.mystery is not None:
-        mystery = mystery_json(grid.mystery.word, grid.mystery.seed, [(c.x, c.y) for c in grid.mystery.cells])
+        mystery = mystery_json(grid.mystery.word, grid.mystery.seed, [(c.x, c.y) for c in grid.mystery.cells],
+                               grid.mystery.clue)
         letters = letters_in(grid.mystery.word)
         cells = [cell.model_dump() for cell in grid.cells]
         if (len(mystery["cells"]) != len(letters) or not MIN_LETTERS <= len(letters) <= MAX_LETTERS
@@ -736,27 +794,15 @@ def create_blank_grid():
     """
     user = get_current_user()
     payload = parse_body(BlankGridRequest)
-    maximum = current_app.config['MAX_GRIDS_PER_USER']
-    if SavedGrid.query.filter_by(user_id=user.id).count() >= maximum:
-        accord = "s" if maximum > 1 else ""
-        return jsonify({'error': f"Limite atteinte : {maximum} grille{accord} conservée{accord} au maximum.", 'reason': "grid_limit"}), 400
+    refusal = grid_limit_refusal(user)
+    if refusal:
+        return refusal
 
-    if payload.layout:
-        entry = next((e for e in catalog_entries(current_app.config.get('LAYOUTS_DIR'))
-                      if e["id"] == payload.layout and e["report"]["valid"]), None)
-        if entry is None:
-            return jsonify({"error": "Mise en page introuvable.", "reason": "layout_not_found"}), 404
-        rows = entry["report"]["rows"]
-        width, height, layout = entry["width"], entry["height"], payload.layout
-    else:
-        width, height, layout = payload.width, payload.height, "manuel"
-        rows = ["-" * width] * height
-    cells = [{"x": x, "y": y, "char": "", "is_black": char == "x"}
-             for y, row in enumerate(rows) for x, char in enumerate(row)]
-    grid = {"width": width, "height": height, "layout": layout, "seed": None, "cells": cells,
-            "words": words_from_cells(cells), "fill_ratio": 0.0, "wish_ratio": 0.0, "must_words": []}
-
-    saved = SavedGrid(name=payload.name or f"{width}×{height} à la main du {datetime.now():%d/%m/%Y}",
+    grid, refusal = blank_grid(payload)
+    if refusal:
+        return refusal
+    width, height, layout = grid["width"], grid["height"], grid["layout"]
+    saved = SavedGrid(name=hand_made_name(grid, payload.name),
                       layout_id=layout, width=width, height=height, seed=None, payload=grid, user_id=user.id)
     db.session.add(saved)
     db.session.commit()
@@ -766,12 +812,12 @@ def create_blank_grid():
 
 
 @main_bp.route('/grids/geometry', methods=['POST'])
-@jwt_required()
 def draw_geometry():
     """Une géométrie de style magazine tirée au hasard (#221) : le troisième départ du tutoriel de la grille à la main.
 
     Rangées au format du catalogue (`x` case définition, `-` case lettre), tirées par le moteur (`generate_geometry`) ;
-    l'éditeur les pose ensuite comme toute modification de la grille, que l'on peut annuler. Rien n'est enregistré ici.
+    l'éditeur les pose ensuite comme toute modification de la grille, que l'on peut annuler. Rien n'est enregistré ici
+    et rien ne dépend du compte : ouverte aux brouillons sans compte (ADR 0038), avec un plafond par adresse.
     """
     payload = parse_body(GeometryRequest)
     seed = payload.seed if payload.seed is not None else secrets.randbelow(2**31)
@@ -826,6 +872,34 @@ def dictionary_definitions(user, words: set[str]) -> dict[str, list[dict]]:
     return found
 
 
+def personal_forms(user, words: set[str]) -> dict[str, list[str]]:
+    """Les formes écrites que l'auteur a données à ces mots dans ses dictionnaires : {mot normalisé: [formes]}."""
+    if not user or not words:
+        return {}
+    found: dict[str, list[str]] = {}
+    rows = (db.session.query(PersonalWord.mot, PersonalWord.mot_affiche)
+            .join(Dictionary, PersonalWord.dictionary_id == Dictionary.id)
+            .filter(Dictionary.user_id == user.id, PersonalWord.mot.in_(words))
+            .all())
+    for mot, affiche in rows:
+        found.setdefault(mot, []).append(affiche or mot)
+    return found
+
+
+def annotate_grid_breaks(user, words: list[dict]) -> None:
+    """Pose les coupures (`breaks`) sur les mots d'une grille rendue : lexique, puis dictionnaires de l'auteur."""
+    texts = {word["text"] for word in words if word.get("text")}
+    annotate_breaks(words, getattr(current_app, "dela_trie", None), personal_forms(user, texts))
+
+
+def with_breaks(body: dict, user) -> dict:
+    """Le corps d'une génération, ses mots annotés de leurs coupures."""
+    grid = body.get("grid")
+    if grid and grid.get("words"):
+        annotate_grid_breaks(user, grid["words"])
+    return body
+
+
 def annotated_grid(user, grid: SavedGrid) -> dict:
     """La grille, ses flèches, et ce que le lexique dit de chacun de ses mots.
 
@@ -833,18 +907,29 @@ def annotated_grid(user, grid: SavedGrid) -> dict:
     « P?RTE » n'est pas un mot inconnu, c'est un mot en cours.
     """
     data = grid.to_json()
-    mots = data["grid"].get("words", [])
+    data["grid"] = annotate_grid(user, data["grid"], grid.mystery)
+    return data
+
+
+def annotate_grid(user, grid: dict, mystery: dict | None) -> dict:
+    """Ce que l'éditeur lit à côté des cases : mots hors lexique, définitions des dictionnaires, avertissements de mise
+    en page, état du mot mystère, coupures des expressions. Sans compte (`user` None : un brouillon), seul le lexique
+    compte, sans lire la base."""
+    mots = grid.get("words", [])
+    annotate_grid_breaks(user, mots)
     termines = {word["text"] for word in mots if word.get("complete", HOLE not in word["text"])}
     connus = known_words(user, termines)
     for word in mots:
         word["in_lexicon"] = word["text"] in connus if word["text"] in termines else None
-    data["grid"]["unknown_words"] = sorted(termines - connus)
-    data["grid"]["dictionary_definitions"] = dictionary_definitions(user, termines)
+    grid["unknown_words"] = sorted(termines - connus)
+    grid["dictionary_definitions"] = dictionary_definitions(user, termines)
     # Cases définitions déplacées par l'auteur : ce qui sort des conventions est signalé, pas refusé
-    data["grid"]["layout_warnings"] = layout_warnings(data["grid"].get("cells", []))
+    grid["type"] = grid_type(grid)
+    warn = crossword_warnings if grid["type"] == CROSSWORD else layout_warnings
+    grid["layout_warnings"] = warn(grid.get("cells", []))
     # Un numéro dont la case a perdu sa lettre, faute d'autre case pour lui : l'écran le dit (#218)
-    data["grid"]["mystery"] = mystery_with_status(data["grid"].get("cells", []), grid.mystery)
-    return data
+    grid["mystery"] = mystery_with_status(grid.get("cells", []), mystery)
+    return grid
 
 
 @main_bp.route('/grids', methods=['GET'])
@@ -908,17 +993,24 @@ def grid_suggestions(grid_id):
     lexique qui les respectent toutes. Proposer un mot qui casse un croisement ne rendrait service
     à personne.
     """
-    user = get_current_user()
-    grid = get_owned_grid(user, grid_id)
+    grid = get_owned_grid(get_current_user(), grid_id)
     payload = parse_body(SlotRef)
+    body, status = slot_suggestions((grid.payload or {}).get("cells", []), payload)
+    return jsonify(body), status
+
+
+def slot_suggestions(cells: list[dict], payload: SlotRef) -> tuple[dict, int]:
+    """Le calcul des suggestions d'un emplacement, sans rien lire ni écrire en base : `(corps, statut)`.
+
+    Partagé par la grille conservée et le brouillon (ADR 0038) : ce qui s'ajoute aux suggestions s'ajoute ici, une fois.
+    """
     dela_trie = current_app.dela_trie
     if not dela_trie:
-        return jsonify({"error": "Dictionnaire principal non disponible.", "reason": "lexicon_unavailable"}), 503
+        return {"error": "Dictionnaire principal non disponible.", "reason": "lexicon_unavailable"}, 503
 
-    cells = (grid.payload or {}).get("cells", [])
     slot = slot_at(cells, payload.x, payload.y, payload.direction)
     if slot is None:
-        return jsonify({"error": "Aucun mot ne passe par cette case dans ce sens.", "reason": "no_slot"}), 404
+        return {"error": "Aucun mot ne passe par cette case dans ce sens.", "reason": "no_slot"}, 404
 
     allowed = allowed_letters(cells, slot, lambda word: word in dela_trie.words, langue_du_site().alphabet)
     # Par défaut on **comble les trous** : les lettres déjà posées restent, seules les cases vides
@@ -938,7 +1030,8 @@ def grid_suggestions(grid_id):
 
     limite = current_app.config['MAX_SUGGESTIONS']
     if payload.shorter:
-        return jsonify(shorter_suggestions(cells, slot, motif, allowed, posees, limite)), 200
+        reponse = shorter_suggestions(cells, slot, motif, allowed, posees, limite)
+        return (attach_sens(reponse) if payload.with_sens else reponse), 200
     candidats = dela_trie.search_pattern(motif, limit=limite * 20)
     retenus = [
         mot for mot in candidats
@@ -947,22 +1040,29 @@ def grid_suggestions(grid_id):
     # Les mots les plus courants d'abord : ce sont ceux qu'un lecteur reconnaîtra
     retenus.sort(key=lambda mot: (-dela_trie.frequency(mot), mot))
 
-    return jsonify({
+    reponse = {
         "pattern": motif,
         "allowed": ["".join(sorted(lettres)) for lettres in allowed],
         "words": retenus[:limite],
         "truncated": len(retenus) > limite,
         "current": "".join(posees.get(position) or HOLE for position in cells_of_slot(slot)),
         "keep_letters": payload.keep_letters,
-    }), 200
+    }
+    return (attach_sens(reponse) if payload.with_sens else reponse), 200
 
 
 @main_bp.route('/grids/<int:grid_id>', methods=['PATCH'])
 @jwt_required()
 def update_grid(grid_id):
     """Renomme une grille conservée, enregistre ses définitions, corrige ses lettres, pose ou retire son mot mystère."""
-    grid = get_owned_grid(get_current_user(), grid_id)
+    user = get_current_user()
+    grid = get_owned_grid(user, grid_id)
     payload = parse_body(GridUpdateRequest)
+
+    words_before = (grid.payload or {}).get("words")
+    content, mystery, response = edit_grid(grid.payload or {}, grid.mystery, payload, grid.seed)
+    if response:
+        return response
 
     if payload.name is not None:
         grid.name = payload.name
@@ -974,56 +1074,105 @@ def update_grid(grid_id):
     if payload.archived is not None:
         grid.archived = payload.archived
 
+    changes_cells = payload.cells is not None or payload.blocks is not None
+    if changes_cells:
+        grid.payload = content
+        # Signal implicite pour la curation : un mot du lexique remplacé à la main (roadmap 1e)
+        record_replaced_words(user, words_before, content["words"])
+    changes_mystery = any(field is not None
+                          for field in (payload.mystery_word, payload.mystery_clue, payload.mystery_move))
+    if changes_cells or changes_mystery:
+        grid.mystery = mystery
+
+    db.session.commit()
+    if changes_cells or changes_mystery:
+        return jsonify(annotated_grid(user, grid)), 200
+    return jsonify(grid.summary()), 200
+
+
+def edit_grid(content: dict, mystery: dict | None, payload: GridEditFields, seed):
+    """Applique les lettres, les cases définitions et le mot mystère d'une requête, sans rien enregistrer.
+
+    Renvoie `(contenu, mot mystère, None)`, ou `(…, …, réponse)` quand la route doit s'arrêter là : modification
+    refusée, aperçu des avertissements de mise en page, mot mystère impossible. Partagée par la grille conservée et le
+    brouillon (ADR 0038), pour que les deux se comportent à l'identique.
+    """
+    # Refus avant toute modification : rien n'est à moitié appliqué
+    if payload.mystery_word is not None and grid_type(content) == CROSSWORD:
+        return content, mystery, (jsonify({"error": "Pas de mot mystère dans une grille de mots croisés.",
+                                           "reason": "crossword_no_mystery"}), 400)
     if payload.cells is not None or payload.blocks is not None:
-        contenu = dict(grid.payload or {})
-        words_before = contenu.get("words")
-        cells, problemes = apply_blocks(contenu.get("cells", []),
+        cells, problemes = apply_blocks(content.get("cells", []),
                                         [edit.model_dump() for edit in payload.blocks or []])
         if not problemes:
             cells, problemes = apply_letters(cells, [edit.model_dump() for edit in payload.cells or []])
         if problemes:
-            return jsonify({"error": "Modification refusée.", "reason": "edit_refused", "details": problemes}), 400
+            return content, mystery, (jsonify({"error": "Modification refusée.", "reason": "edit_refused",
+                                               "details": problemes}), 400)
         if payload.preview:
-            return jsonify({"layout_warnings": layout_warnings(cells)}), 200
-        contenu["cells"] = cells
+            warn = crossword_warnings if grid_type(content) == CROSSWORD else layout_warnings
+            return content, mystery, (jsonify({"layout_warnings": warn(cells)}), 200)
+        content = dict(content)
+        content["cells"] = cells
         # Les mots se recalculent depuis les lettres : c'est la règle de l'ADR 0012
-        contenu["words"] = words_from_cells(cells, contenu.get("words"))
-        # Signal implicite pour la curation : un mot du lexique remplacé à la main (roadmap 1e)
-        record_replaced_words(get_current_user(), words_before, contenu["words"])
+        content["words"] = words_from_cells(cells, content.get("words"))
         # Une grille trouée n'est plus pleine : le taux de remplissage doit le dire
-        contenu["fill_ratio"] = fill_ratio(cells)
-        grid.payload = contenu
+        content["fill_ratio"] = fill_ratio(cells)
         # Une lettre numérotée a changé : son numéro passe sur une autre case qui porte la bonne lettre, les
         # autres ne bougent pas. Sans case de rechange, il reste où il est, et l'écran le signale (#218).
-        if grid.mystery and payload.mystery_word is None:
-            mystery = grid.mystery
+        if mystery and payload.mystery_word is None:
             try:
-                positions = repair_mystery(cells, contenu["words"], mystery.get("word", ""),
+                positions = repair_mystery(cells, content["words"], mystery.get("word", ""),
                                            mystery_positions(mystery), mystery.get("seed"))
             except MissingLetters:
                 positions = mystery_positions(mystery)  # données d'une autre forme : on n'y touche pas
-            grid.mystery = mystery_json(mystery.get("word", ""), mystery.get("seed"), positions)
+            mystery = mystery_json(mystery.get("word", ""), mystery.get("seed"), positions, mystery.get("clue"))
 
     if payload.mystery_word is not None:
         word, refusal = mystery_word_of(payload.mystery_word)
         if refusal:
-            return refusal
+            return content, mystery, refusal
         if not word:
-            grid.mystery = None
+            mystery = None
         else:
-            contenu = grid.payload or {}
-            seed = payload.mystery_seed if payload.mystery_seed is not None else grid.seed
+            clue = (mystery or {}).get("clue")  # un changement de mot garde la définition
+            seed = payload.mystery_seed if payload.mystery_seed is not None else seed
             try:
-                positions = place_mystery(contenu.get("cells", []), contenu.get("words", []), word, seed)
+                positions = place_mystery(content.get("cells", []), content.get("words", []), word, seed)
             except MissingLetters as missing:
-                return jsonify(missing_letters_error(
-                    missing.missing, "Change une lettre de la grille, ou choisis un autre mot.")), 422
-            grid.mystery = mystery_json(word, seed, positions)
+                return content, mystery, (jsonify(missing_letters_error(
+                    missing.missing, "Change une lettre de la grille, ou choisis un autre mot.")), 422)
+            mystery = mystery_json(word, seed, positions, clue)
 
-    db.session.commit()
-    if payload.cells is not None or payload.blocks is not None or payload.mystery_word is not None:
-        return jsonify(annotated_grid(get_current_user(), grid)), 200
-    return jsonify(grid.summary()), 200
+    # Définition du mot mystère : appliquée après le mot ; `None` n'y touche pas, `""` la retire
+    if payload.mystery_clue is not None:
+        if mystery:
+            mystery = mystery_json(mystery.get("word", ""), mystery.get("seed"), mystery_positions(mystery),
+                                   payload.mystery_clue)
+        elif payload.mystery_clue:
+            refus = {"error": "Place d'abord un mot mystère pour lui donner une définition.",
+                     "reason": "mystery_clue_without_word"}
+            return content, mystery, (jsonify(refus), 400)
+
+    # Un numéro déplacé à la main : sur une case qui porte sa lettre et aucun autre numéro
+    if payload.mystery_move is not None:
+        move = payload.mystery_move
+        letters = letters_in((mystery or {}).get("word", ""))
+        if not mystery or move.number > len(letters):
+            return content, mystery, (jsonify({"error": "Ce numéro n'existe pas dans le mot mystère.",
+                                               "reason": "mystery_move_unknown"}), 400)
+        positions = mystery_positions(mystery)
+        target = (move.x, move.y)
+        letter = letters[move.number - 1]
+        taken = [p for i, p in enumerate(positions) if i != move.number - 1]
+        if letters_of(content.get("cells", [])).get(target) != letter or target in taken:
+            return content, mystery, (jsonify({
+                "error": f"Le numéro {move.number} demande une case qui porte un {letter} et aucun autre numéro.",
+                "reason": "mystery_move_refused"}), 400)
+        positions = positions + [None] * (len(letters) - len(positions))
+        positions[move.number - 1] = target
+        mystery = mystery_json(mystery.get("word", ""), mystery.get("seed"), positions, mystery.get("clue"))
+    return content, mystery, None
 
 
 @main_bp.route('/grids/<int:grid_id>', methods=['DELETE'])

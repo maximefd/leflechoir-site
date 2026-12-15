@@ -18,7 +18,7 @@ test("un compte ordinaire aussi", async ({ page }) => {
   await page.getByLabel("Email").fill(`pilotage_${Date.now()}@test.com`);
   await page.getByLabel("Mot de passe").fill("TestPassword123");
   await page.getByRole("button", { name: "Créer un compte" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Cette page n'existe pas" })).toBeVisible();

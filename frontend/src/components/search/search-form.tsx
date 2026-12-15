@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -40,6 +40,23 @@ export function SearchForm() {
     const motif = motifDeLAdresse(window.location.search);
     if (motif) setPattern(motif);
   }, []);
+
+  // Le motif cherché suit l'adresse (`?motif=`) : un détour par la connexion, un rechargement ou un lien partagé
+  // ramènent la même recherche
+  const urlReady = useRef(false);
+  useEffect(() => {
+    // Au montage, le motif de l'adresse n'est pas encore passé par l'attente : ne pas l'effacer
+    if (!urlReady.current) {
+      urlReady.current = true;
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if ((params.get("motif") ?? "") === debouncedPattern) return;
+    if (debouncedPattern) params.set("motif", debouncedPattern);
+    else params.delete("motif");
+    const query = params.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+  }, [debouncedPattern]);
 
   useEffect(() => {
     let loadingTimer: NodeJS.Timeout;
@@ -86,7 +103,7 @@ export function SearchForm() {
   return (
     <div className="w-full max-w-xl">
       <div className="mb-4 space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">Chercher un mot</h1>
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Chercher un mot</h1>
         <p className="text-sm text-muted-foreground">
           Tape les lettres que tu connais et un <span className="font-mono font-semibold">?</span> par
           case vide. La recherche part dès la deuxième lettre.

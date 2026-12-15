@@ -14,7 +14,7 @@ test("une grille générée se conserve et se retrouve", async ({ page }) => {
 
   await page.goto("/grid");
   // Les mots imposés sont une option, et l'écran le dit
-  await expect(page.getByRole("heading", { name: /Imposer des mots\s*\(facultatif\)/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Tes mots\s*\(facultatif\)/ })).toBeVisible();
   // Le bouton radio est masqué sous sa vignette : c'est elle qu'on clique, comme un visiteur
   await page.locator("label").filter({ hasText: /^Petite\s*7\s*×\s*9$/ }).click();
   await expect(page.getByRole("radio", { name: /7\s*×\s*9/ })).toBeChecked();
@@ -43,33 +43,34 @@ test("une grille générée se conserve et se retrouve", async ({ page }) => {
 
   await page.getByRole("button", { name: "Générer la grille" }).click();
   // Budget serveur : 20 s, et la première génération charge le lexique
-  await expect(page.getByText("Cette grille te plaît ?")).toBeVisible({ timeout: 60_000 });
-  // Le mot seul : son sens (ADR 0028) arrive après, dans le même élément de liste
-  const firstWord = (await page.locator("details ul li > div").first().textContent())?.trim();
+  await expect(page.getByRole("heading", { name: "Ta grille, 7 × 9" })).toBeVisible({ timeout: 60_000 });
+  // Le premier des mots de la grille : son sens (ADR 0028) arrive après, dans le même élément de liste
+  const premierMot = page.locator("section[aria-labelledby='mots-grille'] li span.font-grille").first();
+  const firstWord = (await premierMot.textContent())?.trim();
 
-  // L'inscription ramène à la grille, qui a attendu
-  // Nom exact : l'encadré « Avec un compte gratuit » a aussi un lien « Créer un compte gratuit »
-  await page.getByRole("link", { name: "Créer un compte", exact: true }).click();
+  // Enregistrer demande un compte ; l'inscription ramène à la grille, qui a attendu
+  await page.getByRole("button", { name: "Enregistrer la grille" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Créer un compte gratuit" }).click();
   await expect(page).toHaveURL(/\/register\?next=%2Fgrid/);
   await page.getByLabel("Email").fill(`grilles_${Date.now()}@test.com`);
   await page.getByLabel("Mot de passe").fill("TestPassword123");
   await page.getByRole("button", { name: "Créer un compte" }).click();
   await expect(page).toHaveURL(/\/grid$/);
-  await expect(page.getByTestId("logout-button")).toBeVisible();
-  await expect(page.locator("details ul li > div").first()).toHaveText(firstWord ?? "");
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
+  await expect(premierMot).toHaveText(firstWord ?? "");
   await expect(page.getByRole("radio", { name: /7\s*×\s*9/ })).toBeChecked();
 
-  await page.getByLabel("Nom (facultatif)").fill("Essai du parcours");
-  await page.getByRole("button", { name: "Conserver cette grille" }).click();
-  await expect(page.getByText("Grille conservée : « Essai du parcours »")).toBeVisible();
+  await page.getByRole("button", { name: "Enregistrer la grille" }).click();
+  await expect(page.getByRole("link", { name: "Enregistrée dans Mes grilles" })).toBeVisible();
 
   // L'étape suivante est proposée franchement, et elle commence par la relecture des mots
-  await page.getByRole("link", { name: "Relire et écrire les définitions" }).click();
-  await expect(page.getByRole("heading", { name: "Essai du parcours" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Relire les mots/ })).toHaveAttribute("aria-current", "step");
+  await page.getByRole("button", { name: "Relire et écrire les définitions" }).click();
+  await expect(page).toHaveURL(/\/grids\/edit\?id=\d+/);
+  await expect(page.getByRole("button", { name: /Remplir la grille/ })).toHaveAttribute("aria-current", "step");
 
   await page.goto("/grids");
-  const saved = page.getByRole("listitem").filter({ hasText: "Essai du parcours" });
+  // Le compte est neuf : sa seule grille est celle du parcours, reconnue à sa silhouette
+  const saved = page.getByRole("listitem").filter({ has: page.getByRole("img", { name: /Silhouette d'une grille 7 sur 9/ }) });
   await expect(saved).toBeVisible();
   // La liste ne transporte que des résumés : l'avancement des définitions est ce qu'on y cherche
   await expect(saved.getByText(/définition|Définitions complètes/)).toBeVisible();
@@ -82,6 +83,6 @@ test("une grille générée se conserve et se retrouve", async ({ page }) => {
   await page.getByRole("button", { name: "Voir les grilles archivées" }).click();
   await expect(saved).toBeVisible();
 
-  await saved.getByRole("button", { name: "Supprimer Essai du parcours" }).click();
+  await saved.getByRole("button", { name: /^Supprimer / }).click();
   await expect(page.getByText(/Aucune grille conservée|Aucune grille ne correspond/)).toBeVisible();
 });

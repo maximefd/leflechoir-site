@@ -49,7 +49,7 @@
       "paragraphs": [
         "Le même jour, j’ai fait la même demande au moteur qui remplit les grilles du site, par son interface ouverte aux programmes : une grille de 7 sur 7, en français, sans autre réglage. La réponse est arrivée en moins d’une seconde, attente comprise.",
         "Je l’ai passée au même programme de vérification. Résultat : 16 suites, 16 vrais mots ; 33 croisements, 33 justes ; aucune case noire inutile, et seulement 6 lettres sur 39 qui n’appartiennent qu’à un seul mot. C’est une vraie grille de mots fléchés, avec une case pour chaque définition.",
-        "Le moteur a lui aussi ses limites, et je préfère les dire. Il ne cherche pas de mots jolis par lui-même : au niveau moyen, il a placé RASSIED, ERRAS ou ITERA, des formes de verbes qu’on ne croise pas tous les jours. Surtout, il n’écrit aucune définition. Ce n’est pas un oubli : c’est le partage des rôles."
+        "Le moteur a lui aussi ses limites, et je préfère les dire. Il ne cherche pas de mots jolis par lui-même : au niveau moyen, il a placé RASSIED, ERRAS ou ITERA, des formes de verbes qu’on ne croise pas tous les jours. Surtout, il n’écrit aucune définition : ce n’est pas son rôle. Elles viennent de l’auteur de la grille, ou d’une IA à qui il les demande, comme pour la grille plus bas."
       ]
     },
     {

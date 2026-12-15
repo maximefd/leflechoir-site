@@ -28,7 +28,7 @@ export function GrilleAVenir({ date }: { date: string }) {
   const jour = titre.replace("Mots fléchés du ", "");
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8" aria-busy={etat === "attente"}>
-      <h1 className="text-3xl font-bold md:text-4xl">{titre}</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">{titre}</h1>
       {etat === "a-venir" && (
         <p className="mt-4 text-lg text-muted-foreground">
           Cette grille paraîtra le {jour}. En attendant,{" "}

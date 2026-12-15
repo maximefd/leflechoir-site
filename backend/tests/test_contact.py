@@ -69,6 +69,13 @@ def test_an_anonymous_message_is_kept_without_anything_that_names_the_sender(cli
     assert (message.site, message.lang, message.user_id, message.read_at) == ("fr", "fr", None, None)
 
 
+def test_a_word_to_the_author_from_the_tab_is_a_message_like_the_others(client):
+    # La languette « un mot à l'auteur » (lot 6) : un motif de plus, rangé dans la même boîte de réception
+    response = write(client, {"reason": "mot", "message": "Accueil · Je passe un bon moment"})
+    assert response.status_code == 201
+    assert (stored()[0].reason, stored()[0].message) == ("mot", "Accueil · Je passe un bon moment")
+
+
 def test_the_reply_address_is_optional(client):
     assert write(client).status_code == 201
     assert stored()[0].reply_email is None

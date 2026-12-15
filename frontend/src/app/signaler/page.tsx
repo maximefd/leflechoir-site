@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function SignalerPage() {
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8">
-      <h1 className="text-3xl font-bold">Signaler un contenu</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Signaler un contenu</h1>
       <div className="mt-6 space-y-6 text-muted-foreground">
         <p>
           Signale ici un contenu que nous gardons et qui te paraît illicite : une grille demandée à l&apos;API, que

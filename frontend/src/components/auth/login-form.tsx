@@ -21,10 +21,15 @@ export function LoginForm() {
   const router = useRouter();
   // Le lien vers l'autre formulaire garde la destination : l'adresse n'est lisible qu'une fois monté
   const [otherHref, setOtherHref] = useState("/register");
+  const [forgotHref, setForgotHref] = useState("/forgot-password");
   const [next, setNext] = useState("/");
   useEffect(() => {
     const target = nextPath("");
-    if (target) setOtherHref(withNext("/register", target));
+    if (target) {
+      setOtherHref(withNext("/register", target));
+      // Le détour par « mot de passe oublié » garde la destination, pour le retour à la connexion
+      setForgotHref(`/forgot-password?next=${encodeURIComponent(target)}`);
+    }
     setNext(target || "/");
     // Retour d'une connexion Google ou Microsoft qui n'a pas abouti (ADR 0034) : l'API dit pourquoi
     const reason = new URLSearchParams(window.location.search).get("erreur");
@@ -52,11 +57,11 @@ export function LoginForm() {
   };
 
   return (
-    <main className="flex items-center justify-center py-16 md:py-24">
-      <Card className="w-full max-w-sm">
+    <main className="flex items-center justify-center px-4 py-16 md:py-24">
+      <Card className="w-full max-w-md px-2 py-8">
         <CardHeader>
-          <CardTitle className="text-2xl" data-testid="login-title">Connexion</CardTitle>
-          <CardDescription>
+          <CardTitle role="heading" aria-level={1} className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]" data-testid="login-title">Connexion</CardTitle>
+          <CardDescription className="text-[15px] text-attenue">
             Pour retrouver tes grilles et tes dictionnaires.
           </CardDescription>
         </CardHeader>
@@ -78,7 +83,7 @@ export function LoginForm() {
               <div className="grid gap-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Mot de passe</Label>
-                  <Link href="/forgot-password" className="text-xs text-muted-foreground underline hover:text-foreground">
+                  <Link href={forgotHref} className="text-xs text-muted-foreground underline hover:text-foreground">
                     Mot de passe oublié ?
                   </Link>
                 </div>

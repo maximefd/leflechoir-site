@@ -261,8 +261,13 @@ def ticket(provider):
     return response, 200
 
 
-def _error_page(intent: str, reason: str):
-    return redirect(_frontend("/account" if intent in ("link", "reauth") else "/login", erreur=reason), 302)
+def _error_page(intent: str, reason: str, next_path: str | None = None):
+    """Le retour sur le site après un échec. Une connexion ratée revient à `/login` en gardant sa destination (`next`) :
+    la personne réessaie, et arrive toujours sur la page d'où elle venait."""
+    if intent in ("link", "reauth"):
+        return redirect(_frontend("/account", erreur=reason), 302)
+    next_path = _safe_next(next_path)
+    return redirect(_frontend("/login", erreur=reason, next=None if next_path == "/" else next_path), 302)
 
 
 @oidc_bp.get('/oidc/<provider>/start')
@@ -278,7 +283,7 @@ def start(provider):
             return _error_page("link", "oidc_state")
         intent, user_id = data["i"], data["u"]
     if provider not in PROVIDERS or not _client(provider):
-        return _error_page(intent, "provider_unavailable")
+        return _error_page(intent, "provider_unavailable", request.args.get("next"))
 
     state, nonce, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(32), secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).rstrip(b"=").decode()
@@ -326,7 +331,7 @@ def callback(provider):
         claims = _claims(PROVIDERS[provider], tokens["id_token"], flow["n"])
         response = {"login": _login, "link": _link, "reauth": _reauth}[intent](provider, claims, flow)
     except OidcError as error:
-        response = _error_page(intent, error.reason)
+        response = _error_page(intent, error.reason, flow.get("next") if flow else None)
     response.delete_cookie(FLOW_COOKIE, path="/api/auth/oidc/")
     return response
 

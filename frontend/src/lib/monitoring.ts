@@ -62,3 +62,13 @@ export async function initMonitoring(dsn: string | undefined) {
     beforeBreadcrumb: scrubBreadcrumb,
   });
 }
+
+/**
+ * Signale une erreur rattrapée par la page d'erreur du site : elle n'arrive pas toute seule à Sentry, puisque la page
+ * l'a arrêtée. Sans DSN, rien n'est chargé ni envoyé.
+ */
+export async function reportError(error: unknown) {
+  if (!process.env.NEXT_PUBLIC_SENTRY_DSN) return;
+  const Sentry = await import("@sentry/browser");
+  Sentry.captureException(error);
+}

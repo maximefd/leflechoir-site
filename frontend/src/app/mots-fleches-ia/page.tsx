@@ -25,7 +25,7 @@ const EXEMPLES = [
 export default function MotsFlechesIaPage() {
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8">
-      <h1 className="text-3xl font-bold">Créer des mots fléchés avec ChatGPT, Claude ou Le Chat</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Créer des mots fléchés avec ChatGPT, Claude ou Le Chat</h1>
       <p className="mt-4 text-lg text-muted-foreground">
         Les assistants IA écrivent bien, mais ne savent pas croiser les mots d&apos;une grille. Avec le connecteur{" "}
         {site.nameAfterDe}, ton assistant choisit les mots et écrit les définitions, et notre moteur construit autour

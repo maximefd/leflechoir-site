@@ -9,9 +9,9 @@ import { publicPage } from '@/lib/seo';
 // Ce fichier est maintenant un Composant Serveur, il peut exporter les métadonnées.
 export const metadata: Metadata = publicPage({
   path: "/grid",
-  title: "Générer une grille",
+  title: "Générateur de mots fléchés gratuit en ligne",
   description:
-    "Choisis un format de grille et les mots que tu veux y voir : le moteur génère la grille avec des mots qui se croisent, puis tu écris les définitions et exportes en PDF. Un lien comme /grid?taille=moyenne&mots=eric,velo la lance tout de suite.",
+    "Un générateur de mots fléchés gratuit : choisis la taille, impose tes mots, le moteur génère la grille. Tu écris les définitions, puis exportes en PDF.",
 });
 
 export default function GridPage() {

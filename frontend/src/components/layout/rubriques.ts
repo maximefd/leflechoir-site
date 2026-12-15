@@ -1,8 +1,7 @@
 /**
- * La navigation du site, en rubriques (maquettes du 07/10/2026, `docs/maquettes/navigation-2026-10/`, retenues par
- * l'auteur le 21/10/2026 sans le nouveau style) : Accueil, Créer, Jouer, Articles, Outils, et « Mes grilles » à
- * part. Sur téléphone, l'accueil passe par le logo. Les pages « Créer » et « Outils » listent leurs liens ici, que
- * le menu du téléphone reprend.
+ * La navigation du site, en rubriques (charte B7, validée le 10/12/2026) : Accueil, Créer, Jouer, Articles. Outils
+ * s'est fondu dans Créer (ses pages allument « Créer ») ; « Mes grilles » et « Mes dictionnaires » passent dans le menu
+ * du compte. Sur téléphone, l'accueil passe par le logo.
  */
 export type Lien = { href: string; label: string; texte: string };
 
@@ -22,13 +21,12 @@ export const ACCUEIL: Rubrique = { label: "Accueil", href: "/", pages: ["/"] };
 
 /** Les rubriques, dans l'ordre de la barre ; le téléphone n'affiche pas l'accueil (le logo y ramène) */
 export const RUBRIQUES: readonly Rubrique[] = [
-  { label: "Créer", href: "/creer", pages: ["/creer", "/grid", "/grids/new"] },
+  { label: "Créer", href: "/creer", pages: ["/creer", "/grid", "/grids/new", "/search", "/mots", "/dictionaries"] },
   { label: "Jouer", href: "/jouer", pages: ["/jouer"] },
   { label: "Articles", href: "/articles", pages: ["/articles", "/creer-des-mots-fleches"] },
-  { label: "Outils", href: "/outils", pages: ["/outils", "/search", "/mots", "/dictionaries"] },
 ];
 
-/** « Mes grilles », à droite de la barre : la liste et l'édition d'une grille conservée (pas la création, dans Créer) */
+/** « Mes grilles », dans le menu du compte : la liste et l'édition d'une grille conservée (aucun onglet allumé) */
 export const MES_GRILLES: Rubrique = { label: "Mes grilles", href: "/grids", pages: ["/grids/edit"] };
 
 export function rubriqueActive(pathname: string): string | null {
@@ -40,17 +38,13 @@ export function rubriqueActive(pathname: string): string | null {
 export const LIENS_CREER: readonly Lien[] = [
   { href: "/grid", label: "Générer une grille", texte: "Choisis une taille, ajoute tes mots si tu veux : le site remplit la grille." },
   { href: "/grids/new", label: "Créer à la main", texte: "Dessine ta grille case par case." },
+  { href: "/grids/new?type=croises", label: "Mots croisés", texte: "Une grille de mots croisés, définitions à part." },
   { href: "/grids", label: "Mes grilles", texte: "Reprendre une grille, écrire ses définitions, l’imprimer." },
 ];
 
-/** Dans « Créer », ce qui aide à faire une grille, même sur papier */
+/** Dans « Créer », ce qui aide à faire une grille, même sur papier (les anciens « Outils ») */
 export const LIENS_AIDE: readonly Lien[] = [
   { href: "/search", label: "Chercher un mot", texte: "Les lettres que tu as, un ? pour chaque case vide : L?S?E." },
-  { href: "/dictionaries", label: "Mes dictionnaires", texte: "Tes mots par thème, avec leurs définitions." },
-];
-
-export const LIENS_OUTILS: readonly Lien[] = [
-  { href: "/search", label: "Chercher un mot", texte: "Les lettres que tu as, un ? pour chaque case vide : L?S?E." },
   { href: "/mots", label: "Listes de mots", texte: "Les mots de 2 à 10 lettres, par première et par dernière lettres." },
-  { href: "/dictionaries", label: "Mes dictionnaires", texte: "Tes mots par thème, avec leurs définitions." },
+  { href: "/creer-des-mots-fleches", label: "Le guide", texte: "De l’idée à la grille, pas à pas." },
 ];

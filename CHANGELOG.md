@@ -4,7 +4,182 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 
 ## [Non publié]
 
+### Ajouté
+- **PDF des grilles : deux styles au choix à l'impression** (choix de l'auteur du 15/12/2026, parmi six maquettes) :
+  « En couleurs » par défaut (bandeau et pied vert sauge, logo, sous-titre en pastille, cases définitions sauge, ombre
+  sauge sous la grille) et « Affiche » (page entière en jaune, très grand titre, ombre noire franche). Le choix se fait
+  dans la fenêtre « Imprimer ta grille » de Générer et dans la mise en page de l'éditeur ; il est gardé sur
+  l'appareil. La solution est réduite aux trois cinquièmes de la page.
+- **Définitions mieux calées dans leurs cases**, à l'écran comme sur le papier : largeurs mesurées sur la police
+  (fini les mots à M qui débordaient du PDF, et les définitions rapetissées par précaution), un mot trop long coupé à
+  la syllabe avec un trait d'union quand le texte deviendrait petit sinon, une taille commune à toutes les définitions
+  de la grille (les plus longues seules descendent), un peu plus de place pour le texte.
+
 ### Corrigé
+- **Tests de la recette du 15/12/2026 (scénarios, attaques, tests au hasard)**, corrections choisies par l'auteur :
+  une page d'erreur du site, en français, à la place de l'écran anglais « Application error » ; après une mise en
+  ligne, un onglet resté ouvert sur l'ancienne version se recharge tout seul au lieu de planter ; un lien de grille
+  partagée mal formé (mot oublié, mot mystère sur une case qui n'a pas sa lettre) dit qu'il est abîmé au lieu de
+  laisser un écran blanc ; les liens partagés s'ouvrent et se créent aussi sur les navigateurs d'avant 2023 (iPhone
+  avant iOS 16.4, Firefox avant 113 ; décompression par fflate), sinon la page dit que le navigateur est trop ancien ;
+  « Serveur occupé » dans Générer : trois nouveaux essais automatiques avant l'erreur ; un identifiant démesuré dans
+  une adresse de l'API répond 404 au lieu d'une erreur 500 (qui déclenchait l'alerte) ; la déconnexion demandée par
+  un autre site est refusée ; les PDF s'appellent « 7x9-du-15-12-2026.pdf » (et non plus « 79-du-15122026.pdf ») ;
+  Générer ne propose plus le « Dictionnaire par défaut » vide d'un compte neuf.
+- Recette du 15/12 : une grille dessinée par le moteur (« sur mesure »), ouverte dans l'éditeur sans compte, refusait
+  toute modification (« « mise en page » contient des caractères non autorisés »), mot mystère compris ; la languette
+  ne sort plus à l'arrivée sur l'accueil, seulement après un geste (grille générée ou réussie, article lu) ; les
+  réglettes de taille de Générer ne s'ouvrent que pour « Sur mesure ».
+- **Accessibilité et téléphone** (contrôles avant mise en ligne du 15/12/2026, choix de l'auteur) : dans l'éditeur,
+  « hors lexique » et « à définir » passent à un contraste d'au moins 4,5 ; les pages de connexion, d'inscription et
+  des liens par e-mail ont un titre principal pour les lecteurs d'écran ; la case où l'on tape sur l'accueil porte un
+  cadre noir au clavier ; le crayon « Renommer » et les boutons Recommencer, Imprimer, Partager de Jouer réagissent sur
+  44 px ; sur écran tactile, Jouer et l'éditeur disent le geste du doigt au lieu des touches Tab, Entrée, Retour arrière.
+- **Une seule promesse du compte** (check de cohérence du 15/12/2026) : l'inscription, la fenêtre « Imprimer ta
+  grille », l'encart de Chercher un mot et la fenêtre « Garde ta grille partout » reprennent la même liste
+  (`content/compte.ts`) : grilles sur tous les appareils, partage pour jouer en ligne, listes de mots. Le site ne dit
+  plus qu'il faut un compte pour modifier sa grille ou écrire ses définitions, ce qui se fait sans compte depuis les
+  brouillons.
+- Page confidentialité : les dictionnaires ne sont plus « dans Outils » mais dans le menu du compte.
+- Charte B7 sur les écrans restés à l'ancien style : connexion, inscription, mot de passe oublié et e-mails, Mon
+  compte, l'encart du compte, les Listes de mots (titres, cartes, pastille jaune de la page où l'on est, cases de
+  lettres carrées) et les messages d'erreur de l'éditeur.
+- Lettres de la solution (et du mot mystère, et des mots croisés) recentrées dans le PDF : elles remontaient vers le
+  haut de leur case, le convertisseur ignorant `dominant-baseline`.
+- Titre du PDF qui sortait de la page dans le style « Affiche » : sa taille descend avec sa longueur, et un titre
+  très long finit par « … » (même règle pour « En couleurs », à côté du logo).
+
+### Ajouté
+- **Nouvelle charte « B7 »** (maquettes validées par l'auteur le 10/12/2026), lot 1 de la grande mise à jour :
+  - couleurs (fond blanc, encre #17150f, jaunes #ffe14a et #ffc929, sauge #e6eee2, cases de définition #ecebe6),
+    police Archivo pour le site, Archivo Narrow pour les lettres de la solution, Patrick Hand en gris #4d4d4d pour
+    l'écriture du joueur (remplace Architects Daughter) ; boutons en pilule, cartes sauge, focus jaune vif ;
+  - nouveau logo (flèche coudée tremblée sur l'aplat jaune), favicon, icône Apple et image de partage ;
+  - en-tête : Accueil, Créer, Jouer, Articles, « Créer une grille » et un menu « Compte » en carte douce (Mes grilles,
+    dont celles gardées sur l'appareil, connexion, inscription ; une fois connecté : Mon compte, Mes grilles, Mes
+    dictionnaires, Se déconnecter) ; la rubrique Outils est fondue dans Créer (`/outils` redirige vers `/creer`) ;
+  - pied de page sauge, en deux colonnes de liens.
+- **Accueil, Créer et Mots croisés** (lot 2) :
+  - accueil : « Des mots fléchés pour ceux que tu aimes », un champ pour son mot (PIANO), les quatre étapes, une
+    définition de la grille du jour à essayer, la feuille imprimée, et une FAQ en volets (cinq questions, les autres
+    sous « Plus de questions ») ;
+  - `/creer` : le mot saisi suit (« Ton mot t'attend dans les deux cas »), deux cartes Générer / À la main, l'entrée
+    Mots croisés et les aides (chercher un mot, listes de mots, guide) ; `/grid?mot=` met le mot en obligatoire ;
+  - nouvelle page publique `/creer-des-mots-croises` (exemple, mode d'emploi, FAQ ; la génération est annoncée
+    « bientôt »), dans le sitemap.
+- **Retouches de l'audit SEO et acquisition** (15/12/2026) : un encart « Nouveau : les mots croisés » sur l'accueil,
+  vers `/creer-des-mots-croises` ; la description de l'accueil cite la main et les mots croisés ; l'aperçu d'une
+  grille partagée (`/grille`) ne dit plus « préparée avec l'API » ; le lien « Mots croisés » du pied de page mène à
+  `/creer-des-mots-croises` ; l'éditeur reste hors des moteurs, mais ses liens se suivent.
+- **Générer, refait** (lot 3, maquettes B7) :
+  - « Tes mots (facultatif) » : chaque mot est Obligatoire (jaune) ou Souhaité d'un clic, avec ses chances en mots
+    (« très probable »), jamais en pourcentage ; la réussite estimée de la grille s'écrit sous le bouton ;
+  - la taille : Petite, Moyenne, Grande ou Sur mesure, deux réglettes de 5 à 20 qui se règlent aussi au clavier ;
+  - le mot mystère et sa définition (facultative), pas plus long que la plus grande dimension de la grille ; un lien
+    préparé dont le mot mystère est trop long lance la grille sans lui, et le dit ;
+  - l'attente « Des mots qui cherchent » (au moins 2,4 s ; étapes placer, vérifier, cacher le mot mystère) remplace
+    la barre de progression ;
+  - sous la grille : Solution / Grille à jouer (au premier passage, la fenêtre « Il manque les définitions »),
+    « Relire et écrire les définitions » (sans compte : l'éditeur, en brouillon sur l'appareil), « Enregistrer la
+    grille », « Imprimer en PDF », « Générer une autre grille » ; les mots de la grille triés (obligatoires,
+    souhaités, puis le sens des autres) ; la bascule Mots croisés est grisée « bientôt ».
+- **Mes dictionnaires, refait** (lot 7, maquette S-Dictionnaires) : page vide pédagogique (un exemple, trois étapes,
+  trois idées de sujets créées d'un clic, « Ton premier dictionnaire »), puis des cartes (nombre de mots, trois derniers
+  mots) et une page par dictionnaire (`/dictionaries?id=…`) : ajouter un mot, la liste triée (récents, A à Z, longueur),
+  « Générer une grille avec ces mots » qui ouvre Générer avec ce dictionnaire coché (`/grid?dictionnaire=…`). Le
+  dictionnaire « actif » n'est plus montré, ni ici ni dans Chercher un mot. L'API donne `word_count` et `apercu` dans la
+  liste des dictionnaires.
+- **Finitions** (lot 7) : les titres des pages non maquettées au style de la charte ; sans compte, l'invitation au
+  PDF de l'éditeur devient « Garde ta grille partout » (maquette S-Compte), une seule fois par grille, avec
+  « Créer mon compte », « Continuer sans compte » et « Se connecter ».
+- **Un site plus humain** (lot 6, maquettes B7, ADR 0042) :
+  - « Un mot à l'auteur » : une languette au bord droit, sur l'accueil, Générer (grille prête), Jouer (après une
+    réussite) et les articles, avec un texte par écran ; le mot arrive comme un message de contact (motif « Un mot à
+    l'auteur ») ; merci signé du prénom de l'auteur ; « Ne plus afficher » ;
+  - page « Quoi de neuf ? » (`/quoi-de-neuf`), les trois dernières nouvelles en bas de l'accueil, et un point jaune
+    près du lien du pied de page pendant la semaine qui suit une nouvelle ;
+  - « Signaler un mot » : drapeau en bout de ligne avec son infobulle, et une légende sous la liste des mots de Générer.
+  - l'auteur signe de son prénom : « Par Maxime du Fléchoir » sur les articles (et leurs données structurées), et
+    sur la page « Qui fait le site » (prénom tiré de la configuration) ;
+  - la liste des articles refaite (maquette S-Articles) : le dernier article à la une sur une carte sauge avec sa
+    petite grille en vignette, les autres en liste.
+- **Jouer, refait** (lot 5, maquettes B7) :
+  - sur ordinateur, la grille à gauche et, à droite, la bande du mot en cours (sa ligne sortie de la grille, en
+    grand, noir et blanc ; un mot vertical y est couché), « N lettres sur M », le temps, Joker et Voir la solution ;
+  - la fin de partie est un choix, pas un appel : « Encore une grille ? » (la veille, les grilles parues), « La grille
+    t'a plu ? » (copier le lien, e-mail, SMS), « Et si tu essayais de créer ta propre grille ? », et en petit
+    « Effacer et refaire celle-ci » ;
+  - partager une grille de l'éditeur pour la faire jouer en ligne (étape 3, compte obligatoire) : la grille voyage
+    dans le lien `/grille#mode=jouer&g=…` (ADR 0032), rien n'est gardé, personne ne suit les joueurs ;
+  - le PDF de l'éditeur en A3, A4 ou A5.
+- **L'éditeur, refait** (lot 4, maquettes B7) :
+  - en-tête « Créer des mots fléchés » avec le nom de la grille, bandeau sauge « gardée sur cet appareil » sans
+    compte (« Créer un compte », « Plus tard ») ; étapes en pilules (Remplir la grille, Définitions, Mise en page et
+    export) ; sous la grille, « Grille remplie à N % », les cases vides et une barre jaune vif ; raccourcis en touches ;
+  - le panneau des suggestions : le mot en cases, un coin jaune vif sur les lettres que partage un mot de l'autre
+    sens, puis trois listes ensemble (« N mots gardent toutes tes lettres », « N autres mots si tu changes … », « Un
+    mot plus court ») à la place des trois boutons ; « Passer aux définitions » ;
+  - l'étape 3 : « Ta grille est prête » (PDF avec ou sans la solution, fichier de travail), « Mise en page »
+    (définitions en gras, en italique ; leur taille reste automatique), « Mot mystère » fermé derrière « Ajouter un
+    mot mystère », avec « Le mot », « Sa définition », « D'où viennent ses lettres » et « Tirer d'autres cases » ;
+  - choisir soi-même la case d'un numéro du mot mystère : un clic sur le numéro dans l'aperçu (jaune vif), puis sur
+    une case surlignée en jaune pâle qui porte la même lettre ; au clavier, Tab, ← →, Entrée, Échap. Nouveau champ
+    `mystery_move` (`{number, x, y}`) de `PATCH /api/grids/<id>` et `POST /api/drafts/edit`, refus
+    `mystery_move_refused` / `mystery_move_unknown` ;
+  - « Brouillon · notes personnelles », gardé avec la grille, rien que pour toi.
+  - étape 1 (retours de recette du 11/12) : « Ta grille te plaît ? » toujours en vue avec « Oui, écrire les
+    définitions » ; « En faire une case définition » passe dans ce bloc, en jaune, et efface d'abord la lettre ; le
+    sens des mots (Wiktionnaire) sous chaque mot de la liste et sous le mot choisi ; Échap lâche le mot ;
+  - sans compte, plusieurs grilles sur l'appareil ([ADR 0041](docs/adr/0041-plusieurs-grilles-sur-l-appareil.md)) :
+    chaque grille a son adresse (`/grids/edit?brouillon=<id>`), 20 au plus ; « Mes grilles » les liste (ouvrir,
+    supprimer) et, une fois connecté, les range d'un geste ; le PDF se fait sans compte, après une fenêtre qui dit ce
+    qu'ajoute un compte gratuit.
+- **Créer une grille à la main sans compte** (#216, [ADR 0038](docs/adr/0038-creer-sans-compte.md)) :
+  - `/grids/new` crée sans compte un brouillon gardé dans le navigateur (un seul à la fois), que l'éditeur ouvre sur
+    `/grids/edit?brouillon=1` : lettres, cases définitions, suggestions, mot mystère, définitions et notes ;
+  - nouvelles routes sans état `POST /api/drafts/blank`, `/api/drafts/edit`, `/api/drafts/suggestions` (ni base ni
+    mesure, plafond `RATELIMIT_DRAFTS`), qui partagent leur code avec les grilles conservées ; `POST /api/grids/geometry`
+    s'ouvre aux invités ;
+  - à l'inscription ou à la connexion, le brouillon passe dans « Mes grilles » (`POST /api/drafts/import`) ;
+  - l'invitation au compte vient au geste qui en demande un (PDF, fichier de travail, Mes grilles, deuxième grille)
+    ou une fois après un vrai travail (moitié remplie, première définition), jamais à l'ouverture ;
+  - l'accueil, la FAQ, « ce que le compte apporte » et `llms.txt` le disent.
+- **Séparations en pointillés entre les mots d'une expression** (« pomme de terre », « arc-en-ciel ») :
+  - le lexique curé gagne une colonne `coupures` (`POMMEDETERRE;pomme de terre;5,7`), calculée à l'export d'après
+    les graphies du mot (intersection quand il en a plusieurs : « à bout » et « about » ne coupent pas) ; l'espace et
+    le tiret coupent, l'apostrophe non ; `frequences.csv` ne change pas ;
+  - l'API ajoute à chaque mot placé une clé facultative `breaks` (indices triés), recalculée à chaque lecture
+    (lexique, puis forme écrite du dictionnaire personnel de l'auteur), jamais stockée ni reprise d'un client ;
+  - le fichier de grille de l'API ouverte l'accepte, validée, et la rend dans le SVG, le PNG et le PDF (additif, la
+    version du format reste 1) ;
+  - la grille les dessine en pointillés entre les cases.
+- **La définition du mot mystère** (demande de l'auteur du 01/12/2026) : l'auteur donne au mot mystère un indice
+  (120 caractères au plus), écrit en italique sous le titre « MOT MYSTÈRE », au-dessus de la rangée de cases :
+  dans l'éditeur, à l'impression et au PDF (grille et solution), et en jouant.
+  - API : `mystery_clue` dans `PATCH /api/grids/<id>` (la chaîne vide la retire ; sans mot mystère, refus
+    `mystery_clue_without_word`) ; `clue` facultatif dans le mot mystère d'une grille conservée et dans le format de
+    fichier `flechoir.grid` (même version : les anciens lecteurs l'ignorent).
+  - Elle suit le mot mystère : gardée quand ses cases bougent ou que le mot change, retirée avec lui.
+  - Interface minimale, en attendant les maquettes B7 ; pas encore dans l'API publique v1 ni en mots croisés.
+
+### Corrigé
+- Recette du 14/12, second passage : une case passée en noire (mots croisés) ou en définition se voit aussitôt, avec un
+  contour jaune tant qu'elle est sélectionnée ; les miniatures de Mes grilles montrent les cases noires des mots
+  croisés ; la grille de Jouer tient en entier dans la hauteur de la fenêtre ; la languette « un mot à l'auteur »
+  glisse en s'ouvrant et en se refermant (sans animation si l'on en demande moins), et sort à chaque visite de
+  « Quoi de neuf ? » et de « Qui fait le site ».
+- Accueil et pied de page revus avec l'auteur (14/12) : « Comment ça marche ? » devient une liste de quatre étapes
+  rédigées, sous « Et sur papier » ; le pied de page a trois colonnes titrées sur ordinateur (Créer, Jouer et lire, Le
+  site), deux colonnes de quatre liens sur téléphone, et le message « Tes mots. Tes définitions. Ta grille. ».
+- Le PDF prend l'habillage des maquettes B7 (S-Editeur-Etape3) : filet jaune en haut, titre en gras et sous-titre
+  « Mots fléchés · 6 × 7 cases », grille centrée, pied avec le logo, le nom et l'adresse du site et le numéro de page ;
+  la solution porte le sous-titre « Solution ».
+- Recette du 14/12 (retours de l'auteur) : « Générer une grille avec ces mots » coche bien le dictionnaire, même avec
+  une grille gardée sur l'appareil ; les vignettes de la liste des articles montrent l'illustration de l'article
+  (aucune s'il n'en a pas), plus une grille au hasard ; dans Jouer, les cartes de fin ne recouvrent plus la liste des
+  mots, et la bande du mot tient dans sa colonne ; dans l'éditeur, les mots qui changent aussi une lettre croisée ont
+  leur propre groupe, et « Aucun mot ne garde toutes tes lettres » remplace « 0 mot garde… ».
+- Le temps de lecture des articles (« 1 min » partout depuis que leurs textes sont en JSON) est de nouveau calculé.
 - **Un mot refusé se voit dès la saisie** (le 07/12/2026, quatorze générations de suite refusées pour un texte trop
   long, sans dire lequel) :
   - sur `/grid`, un mot de plus de 30 caractères, d'une seule lettre ou avec des chiffres n'entre plus dans la liste :
@@ -12,10 +187,23 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
   - une liste collée (virgules, points-virgules, tabulations, retours à la ligne) est découpée en mots ;
   - le lien préparé et la dernière demande gardée dans le navigateur suivent les mêmes règles ;
   - quand le temps manque avec plus de trois mots obligatoires, le message conseille d'en passer en souhaités.
+- **Éditeur : une lettre ne disparaît plus un instant pendant la frappe** : chaque lettre relisait la grille, et une relecture en retard remettait à l'écran une grille dépassée (le tutoriel de la grille à la main pouvait aussi sauter une étape). La grille renvoyée par l'écriture entre dans le cache, définitions et notes comprises.
+- **Après la connexion ou l'inscription, on revient sur la page d'origine**, requête comprise (`?id=`, `?motif=`…) :
+  tous les liens vers `/login` et `/register` passent par `AuthLink` ou `withNext` (en-tête, menus, invitations,
+  encadrés) ; la bascule connexion ↔ inscription, le détour par « mot de passe oublié » et un échec de connexion
+  Google ou Microsoft gardent la destination. La recherche garde son motif dans l'adresse, et l'éditeur garde pour
+  l'onglet les définitions et notes pas encore enregistrées quand la session expire.
 
 ### Modifié
 - **L'API sans clé : 4 grilles par minute au lieu de 2** (le 04/12/2026, un appelant arrêté à sa troisième grille). Le
   plafond du jour ne change pas (20 grilles et 800 mots par adresse, 500 grilles pour tous).
+- **Le titre de `/grid` vise « générateur de mots fléchés »** : « Générateur de mots fléchés gratuit en ligne » (il était « Générer une grille »), description réécrite (143 caractères) ; le titre visible de la page ne change pas.
+- **Les retours détaillés ont leur fiche de tri** (`docs/maintenance/retours/`, MAINTENANCE.md §3) : corrections en
+  cases à cocher, que `make maintenance` liste tant qu'elles sont ouvertes. Première fiche : les retours de Clément du
+  01/12/2026 ; leurs décisions vont à « la grande mise à jour » de la roadmap (accueil B7 adaptée, Outils dans Créer,
+  mots croisés à la main). La veille mensuelle relit aussi les promesses de l'accueil.
+- **L'article « Pourquoi les IA ratent leurs mots fléchés »** ne laisse plus croire qu'aucune IA n'écrit de
+  définitions : elles viennent de l'auteur de la grille, ou d'une IA à qui il les demande.
 - **L'accueil mène au connecteur et à l'API** (23/11/2026 : les assistants ne trouvaient `/mots-fleches-ia` et
   `/developpeurs` que par le pied de page) :
   - une ligne discrète, dans le contenu de l'accueil, mène aux deux pages ;
@@ -37,12 +225,28 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
   `/jouer` gardent aussi la date de leur contenu. `/mots-fleches-ia` rejoint les pages principales (priorité 0,8).
 
 ### Sécurité
+- **Audit sécurité de la grande mise à jour** (15/12/2026) : les suggestions d'un brouillon sans compte ont leur propre
+  plafond (`RATELIMIT_DRAFT_SUGGESTIONS`, 60 par minute au lieu de 300) ; la page confidentialité décrit les grilles
+  créées sans compte ; une grille partagée depuis l'éditeur dit qu'elle a été écrite par la personne qui l'envoie, pas
+  par nous ni par une IA.
 - **DOMPurify 3.5** (tiré par jspdf, pour l'export PDF) : deux failles relevées par `pnpm audit` (GHSA-hrxw-jjj6-2g2j,
   haute, et GHSA-qm7q-q8h9-jg8q).
 - **Next.js 15.5.29** (et `eslint-config-next`) : trois failles modérées de 15.5.28 (GHSA-pc58-hwjq-p385 et deux
   autres), relevées par `pnpm audit`.
 
 ### Ajouté
+- **Le sens des mots dans les suggestions de l'éditeur** : `POST /api/grids/<id>/suggestions` accepte `with_sens: true`
+  (aussi avec `shorter`) et joint le sens Wiktionnaire de chaque mot proposé, avec sa licence ; sans fichier des sens,
+  les suggestions restent servies (`sens_available: false`). Réponse inchangée sans l'option.
+- **Les mots croisés à la main** ([ADR 0039](docs/adr/0039-mots-croises-a-la-main.md)) : `/grids/new?type=croises` et une
+  entrée « Mots croisés » dans « Créer » ouvrent l'éditeur en mode croisés : cases noires simples, définitions hors de
+  la grille (Horizontalement en chiffres romains, Verticalement en chiffres), lettre isolée, grille coupée et mot sans
+  définition signalés, PDF avec la grille numérotée, ses définitions et la solution. Le contenu d'une grille porte un
+  `type` (`arrowword` par défaut, `crossword`). Style minimal en attendant les maquettes B7 ; pas de génération
+  automatique de croisés.
+  Choix de l'auteur du 08/12/2026 : le titre de la page de création suit la bascule (« Créer des mots croisés » /
+  « Créer des mots fléchés ») ; « N mots sans définition » ne s'affiche qu'à partir de l'étape des définitions ; au
+  PDF, la fenêtre d'avertissement nomme les mots à définir (« OIE (ligne II) »), « Exporter quand même » imprime « … ».
 - **Un second projet sur le VPS, isolé** ([ADR 0037](docs/adr/0037-pas-de-cadeaux-sur-le-vps.md), procédure [PAS-DE-CADEAUX-VPS.md](docs/PAS-DE-CADEAUX-VPS.md)) : « Pas de cadeaux ! » tourne sous un compte `pdc` sans droits, avec Podman rootless et son propre tunnel, sans aucun port ouvert. Il est plafonné à 1 Go de RAM, 1 CPU et 8 Go de disque, et ne peut joindre ni les conteneurs de Le Fléchoir ni les services locaux. `/opt/leflechoir` passe en 750. Ces deux documents restent dans le dépôt privé.
 - **`make maintenance-serveur`** (ADR 0035) : l'état du serveur pour la séance de maintenance, en lecture seule et en
   une connexion (version, sauvegarde, machine, minuteur, usage, totaux SEO, administrateurs, clés de l'API) ; le

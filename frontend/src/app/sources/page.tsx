@@ -20,7 +20,7 @@ const BY_SA = "https://creativecommons.org/licenses/by-sa/4.0/deed.fr";
 export default function SourcesPage() {
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8">
-      <h1 className="text-3xl font-bold">Sources et licences</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Sources et licences</h1>
       <p className="mt-2 text-sm text-muted-foreground">Dernière mise à jour : 9 novembre 2026</p>
 
       <div className="mt-8 space-y-8 text-muted-foreground">

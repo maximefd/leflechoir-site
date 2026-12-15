@@ -1,17 +1,21 @@
 # Polices embarquées
 
-**Archivo Narrow** (Omnibus-Type), sous [SIL Open Font License 1.1](https://openfontlicense.org/), texte et notice dans [`OFL.txt`](OFL.txt) :
-`archivo-narrow-500.ttf` (Medium, déclaré en graisse 400) et `archivo-narrow-700.ttf` (Bold).
+Toutes sous [SIL Open Font License 1.1](https://openfontlicense.org/), servies par le site lui-même (charte B7) :
+aucun appel à un service extérieur, et le PDF embarque **le même fichier** que l'écran — sans quoi le texte calé à
+l'écran déborde sur le papier (vu en vrai).
 
-Elle sert au rendu des grilles — définitions et lettres — à l'écran **et** dans le PDF exporté.
-C'est une étroite de labeur, dessinée pour du texte dense : c'est exactement ce qu'est une définition
-de mots fléchés, quelques mots dans une demi-case.
+**Archivo** (Omnibus-Type), notice dans [`OFL-Archivo.txt`](OFL-Archivo.txt) : `archivo.woff2`, le texte du site, un
+fichier variable de 400 à 800 réduit aux lettres latines ; `archivo-800.ttf`, la même en 800, pour l'image de partage
+(écrite au build, qui ne lit ni le woff2 ni les fichiers variables).
 
-**Architects Daughter** (Kimberly Geswein), sous [SIL Open Font License 1.1](https://openfontlicense.org/)
-aussi, notice dans [`OFL-ArchitectsDaughter.txt`](OFL-ArchitectsDaughter.txt) : `architects-daughter.ttf`.
-Elle sert à l'**écriture du joueur** dans les grilles à jouer (ADR 0026) : des capitales imprimées à la
-main, le remplissage a l'air d'un crayon. Elle ne part pas dans le PDF — la grille s'imprime vierge.
+**Archivo Narrow** (Omnibus-Type), texte et notice dans [`OFL.txt`](OFL.txt) : `archivo-narrow-500.ttf` (Medium,
+déclaré en graisse 400) et `archivo-narrow-700.ttf` (Bold). Elle sert au rendu des grilles — définitions et lettres de
+la solution — à l'écran **et** dans le PDF exporté. C'est une étroite de labeur, dessinée pour du texte dense : c'est
+exactement ce qu'est une définition de mots fléchés, quelques mots dans une demi-case.
 
-Les fichiers sont versionnés plutôt que chargés depuis Google Fonts, pour deux raisons : Terminator
-tourne en local sans dépendre d'un service extérieur, et le PDF embarque **le même fichier** que
-l'écran — sans quoi le texte calé à l'écran déborde sur le papier (vu en vrai).
+**Patrick Hand** (Patrick Wagesreiter), notice dans [`OFL-PatrickHand.txt`](OFL-PatrickHand.txt) :
+`patrick-hand.ttf`, réduite aux lettres latines. Elle sert à l'**écriture du joueur** dans les grilles à jouer, en gris
+uni (#4d4d4d) : le remplissage a l'air d'une main. Elle ne part pas dans le PDF — la grille s'imprime vierge.
+
+Pour refaire les fichiers réduits : `pyftsubset` (fontTools), d'après les fichiers de
+[google/fonts](https://github.com/google/fonts) (`ofl/archivo`, `ofl/patrickhand`).

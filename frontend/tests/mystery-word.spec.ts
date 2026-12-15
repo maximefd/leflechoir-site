@@ -19,8 +19,8 @@ test("générer une grille avec MARIE en mot mystère, la voir numérotée et l'
   await page.goto("/grid");
   // Une grande grille : ses cent lettres portent presque toujours celles de MARIE
   await page.locator("label").filter({ hasText: /^Moyenne\s*10\s*×\s*13$/ }).click();
-  await page.locator("summary", { hasText: "Mot mystère" }).click();
-  const field = page.getByLabel("Mot mystère", { exact: true });
+  await page.getByRole("checkbox", { name: "Mot mystère" }).check();
+  const field = page.getByLabel("Le mot", { exact: true });
   await field.fill("Ma");
   await expect(page.getByText(/De 3 à 20 lettres/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Générer la grille" })).toBeDisabled();
@@ -29,7 +29,7 @@ test("générer une grille avec MARIE en mot mystère, la voir numérotée et l'
   await page.getByRole("button", { name: "Générer la grille" }).click();
   // Une lettre peut manquer à une grille : l'écran le dit, garde la grille et propose de relancer
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    await expect(page.getByText("Cette grille te plaît ?")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("heading", { name: /^Ta grille, / })).toBeVisible({ timeout: 60_000 });
     const retry = page.getByRole("button", { name: "Relancer la génération" });
     if (!(await retry.isVisible())) break;
     await expect(page.getByText(/Il manque .* pour écrire le mot mystère/)).toBeVisible();
@@ -47,16 +47,17 @@ test("générer une grille avec MARIE en mot mystère, la voir numérotée et l'
   const cellBox = await grid.locator("[data-mystery-number]").first().boundingBox();
   expect(rowBox!.y + rowBox!.height).toBeLessThan(cellBox!.y);
   expect((await grid.locator("[data-mystery-letter]").allTextContents()).join("")).toBe("MARIE");
-  await expect(page.getByText(/mot mystère : MARIE/)).toBeVisible();
 
-  // La grille vierge garde les numéros et la rangée, sans les lettres : c'est celle du joueur
-  await page.getByRole("button", { name: "Grille vierge" }).click();
+  // La grille à jouer garde les numéros et la rangée, sans les lettres ; il lui manque encore les définitions
+  await page.getByRole("button", { name: "Grille à jouer" }).click();
+  await expect(page.getByRole("dialog", { name: "Il manque les définitions" })).toBeVisible();
+  await page.getByRole("button", { name: "Voir d'abord la grille vide" }).click();
   await expect(grid.locator("[data-mystery-number]")).toHaveCount(5);
   await expect(grid.locator("[data-mystery-letter]")).toHaveCount(0);
 
   // Le PDF part des mêmes dessins : grille vierge et solution, chacune avec sa rangée
   await expect(page.locator("[aria-hidden] svg [data-mystery-row]")).toHaveCount(2);
-  await page.getByRole("button", { name: "Imprimer (grille et solution)" }).click();
+  await page.getByRole("button", { name: "Imprimer en PDF" }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Imprimer sans compte" }).click();
   const pdf = await download;
@@ -95,7 +96,7 @@ test("poser, changer et retirer le mot mystère d'une grille conservée", async 
   await page.getByLabel("Email").fill(`mystere_${Date.now()}@test.com`);
   await page.getByLabel("Mot de passe").fill("TestPassword123");
   await page.getByRole("button", { name: "Créer un compte" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 
   const csrf = (await page.context().cookies()).find((cookie) => cookie.name === "csrf_access_token")!.value;
   const created = await page.request.post(`${API}/api/grids`, {
@@ -108,7 +109,8 @@ test("poser, changer et retirer le mot mystère d'une grille conservée", async 
   await page.goto(`/grids/edit?id=${gridId}`);
   await page.getByRole("button", { name: /Mise en page et export/ }).click();
   const shown = page.locator("svg[role='img']").first();
-  const field = page.getByLabel("Mot mystère", { exact: true });
+  await page.getByRole("button", { name: "Ajouter un mot mystère" }).click();
+  const field = page.getByLabel("Le mot", { exact: true });
 
   // Une lettre absente : refusé, et l'écran dit laquelle
   await field.fill("Zoé");
@@ -125,10 +127,17 @@ test("poser, changer et retirer le mot mystère d'une grille conservée", async 
 
   await page.reload();
   await page.getByRole("button", { name: /Mise en page et export/ }).click();
-  await expect(page.getByLabel("Mot mystère", { exact: true })).toHaveValue("SEL");
+  await expect(page.getByLabel("Le mot", { exact: true })).toHaveValue("SEL");
   await expect(shown.locator("[data-mystery-number]")).toHaveCount(3);
+
+  // Choisir soi-même la case d'un numéro : ici, aucune autre case ne porte de S (le déplacement est testé côté API)
+  await page.getByRole("button", { name: "Numéro 1 : changer de case" }).click();
+  await expect(page.getByText("Le 1 (S) est choisi.")).toBeVisible();
+  await expect(page.getByText("Aucune autre case ne porte un S.")).toBeVisible();
+  await page.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(page.getByText("Le 1 (S) est choisi.")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Retirer le mot mystère" }).click();
   await expect(shown.locator("[data-mystery-number]")).toHaveCount(0);
-  await expect(page.getByLabel("Mot mystère", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Ajouter un mot mystère" })).toBeVisible();
 });

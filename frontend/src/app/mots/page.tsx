@@ -3,7 +3,7 @@ import Link from "next/link";
 import { linkClass } from "@/components/legal/section";
 import { BYLINE } from "@/components/articles/article-view";
 import { PastillesCombinaisons } from "@/components/mots/pastilles-combinaisons";
-import { cadre, enTeteSection, serif, texteDoux } from "@/components/mots/style";
+import { cadre, enTeteSection, texteDoux } from "@/components/mots/style";
 import { entreeCatalogue } from "@/content/mots/catalogue";
 import { PAGES_LONGUEUR } from "@/content/mots/longueurs";
 import { breadcrumbJsonLd, publicPage } from "@/lib/seo";
@@ -32,7 +32,7 @@ export default function MotsPage() {
         <Link href="/" className={linkClass}>Accueil</Link>
       </nav>
 
-      <h1 className={`text-3xl font-semibold md:text-4xl md:font-bold ${serif}`}>Listes de mots</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Listes de mots</h1>
       <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
         Quand une grille coince, on connaît souvent la longueur du mot et quelques-unes de ses lettres. Commence par
         là : choisis le nombre de lettres, tape ce que tu sais, la recherche trouve le reste. Pour les mots de deux à

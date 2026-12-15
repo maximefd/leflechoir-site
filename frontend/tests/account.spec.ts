@@ -14,7 +14,7 @@ test("un compte se supprime depuis Mon compte, mot de passe à l'appui", async (
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByRole("button", { name: "Créer un compte" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 
   await page.goto("/account");
   await expect(page.getByText(email)).toBeVisible();
@@ -25,7 +25,7 @@ test("un compte se supprime depuis Mon compte, mot de passe à l'appui", async (
   await page.getByRole("button", { name: "Supprimer mon compte…" }).click();
   await page.getByRole("button", { name: "Supprimer définitivement" }).click();
   await expect(page.getByText("Mot de passe incorrect.")).toBeVisible();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 
   await page.getByLabel("Ton mot de passe, pour confirmer").fill(password);
   await page.getByRole("button", { name: "Supprimer mon compte…" }).click();
@@ -33,12 +33,12 @@ test("un compte se supprime depuis Mon compte, mot de passe à l'appui", async (
   await page.getByRole("button", { name: "Supprimer définitivement" }).click();
 
   await expect(page).toHaveURL("/");
-  await expect(page.getByTestId("login-button-link")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "non");
 
   // Le compte n'existe plus
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByTestId("logout-button")).toBeHidden();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "non");
 });

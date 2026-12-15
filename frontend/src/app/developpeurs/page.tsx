@@ -71,7 +71,7 @@ const C = "font-mono text-foreground";
 export default function DeveloppeursPage() {
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8">
-      <h1 className="text-3xl font-bold">L&apos;API pour les développeurs</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">L&apos;API pour les développeurs</h1>
       <p className="mt-4 text-lg text-muted-foreground">
         Les modèles de langage écrivent bien, mais ne savent pas croiser les mots d&apos;une grille. L&apos;API{" "}
         {site.nameAfterDe} construit une grille de mots fléchés valide autour de tes mots, en quelques secondes ; toi

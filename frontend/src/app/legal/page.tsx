@@ -29,7 +29,7 @@ const HOSTS = [
 export default function LegalPage() {
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8">
-      <h1 className="text-3xl font-bold">Mentions légales</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Mentions légales</h1>
       <p className="mt-2 text-sm text-muted-foreground">Dernière mise à jour : 25 septembre 2026</p>
 
       <div className="mt-8 space-y-8 text-muted-foreground">
@@ -111,13 +111,13 @@ export default function LegalPage() {
               licence <a href="/fonts/OFL.txt" className={linkClass}>SIL Open Font License 1.1</a>.
             </li>
             <li>
-              <strong className="text-foreground">Police de l&apos;écriture du joueur</strong> : Architects Daughter
-              (Kimberly Geswein), sous licence{" "}
-              <a href="/fonts/OFL-ArchitectsDaughter.txt" className={linkClass}>SIL Open Font License 1.1</a>.
+              <strong className="text-foreground">Police de l&apos;écriture du joueur</strong> : Patrick Hand
+              (Patrick Wagesreiter), sous licence{" "}
+              <a href="/fonts/OFL-PatrickHand.txt" className={linkClass}>SIL Open Font License 1.1</a>.
             </li>
             <li>
-              <strong className="text-foreground">Police du site</strong> : Inter (Rasmus Andersson), sous licence SIL
-              Open Font License 1.1.
+              <strong className="text-foreground">Police du site</strong> : Archivo (Omnibus-Type), sous licence{" "}
+              <a href="/fonts/OFL-Archivo.txt" className={linkClass}>SIL Open Font License 1.1</a>.
             </li>
           </ul>
         </Section>

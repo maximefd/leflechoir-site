@@ -1,7 +1,7 @@
 "use client";
 
+import { AVANTAGES_COMPTE } from "@/content/compte";
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { Loader2, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,13 +16,14 @@ import {
 import { GridSvg } from "@/components/grid/grid-svg";
 import type { GridData } from "@/components/grid/grid-display";
 import { useAuth } from "@/contexts/auth-context";
-import { exportPdf } from "@/lib/grid-export";
-import { withNext } from "@/lib/next-path";
-import { site } from "@/config/site";
+import { definitionFillOf, exportPdf } from "@/lib/grid-export";
+import { PdfStyleChoice, usePdfStyle } from "@/components/grid/pdf-style-choice";
+import { AuthLink } from "@/components/auth/auth-link";
 
 /**
  * Imprimer la grille qu'on vient de générer, même sans compte : la grille vierge (cases définitions vides, à
- * remplir à la main) puis la solution. Sans compte, une fenêtre dit d'abord ce que le compte gratuit ajoute.
+ * remplir à la main) puis la solution. Une fenêtre fait choisir le style du PDF ; sans compte, elle dit aussi ce que
+ * le compte gratuit ajoute.
  */
 export function PrintGrid({ grid }: { grid: GridData }) {
   const { isAuthenticated } = useAuth();
@@ -30,6 +31,7 @@ export function PrintGrid({ grid }: { grid: GridData }) {
   const [printing, setPrinting] = useState(false);
   const blankRef = useRef<HTMLDivElement>(null);
   const solutionRef = useRef<HTMLDivElement>(null);
+  const [pdfStyle, setPdfStyle] = usePdfStyle();
 
   const print = async () => {
     setAsking(false);
@@ -37,7 +39,14 @@ export function PrintGrid({ grid }: { grid: GridData }) {
     if (!blank) return;
     setPrinting(true);
     try {
-      await exportPdf(`Mots fléchés ${grid.width}×${grid.height}`, blank, solutionRef.current?.querySelector("svg") ?? null);
+      await exportPdf(
+        "Ma grille de mots fléchés",
+        blank,
+        solutionRef.current?.querySelector("svg") ?? null,
+        "a4",
+        `Mots fléchés · ${grid.width} × ${grid.height} cases`,
+        pdfStyle,
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "L'impression a échoué.");
     } finally {
@@ -47,10 +56,15 @@ export function PrintGrid({ grid }: { grid: GridData }) {
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" disabled={printing} onClick={() => (isAuthenticated ? print() : setAsking(true))}>
-        {printing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Printer className="mr-2 h-4 w-4" />}
-        Imprimer (grille et solution)
-      </Button>
+      <button
+        type="button"
+        disabled={printing}
+        onClick={() => setAsking(true)}
+        className="inline-flex items-center gap-2 text-[16px] text-attenue underline underline-offset-4 hover:text-foreground disabled:opacity-50"
+      >
+        {printing ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Printer className="size-4" aria-hidden />}
+        Imprimer en PDF
+      </button>
 
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent>
@@ -60,25 +74,37 @@ export function PrintGrid({ grid }: { grid: GridData }) {
               Tu recevras un PDF : la grille avec ses cases définitions vides, à remplir à la main, puis la solution.
             </DialogDescription>
           </DialogHeader>
-          <p className="text-sm">
-            Avec un <strong>compte gratuit</strong>, tu peux aussi modifier ta grille et écrire tes propres
-            définitions directement sur {site.name}, puis les imprimer avec la grille.
-          </p>
+          {/* Le style se choisit au moment d'imprimer ; le dernier choix est gardé sur l'appareil */}
+          <PdfStyleChoice value={pdfStyle} onChange={setPdfStyle} />
+          {!isAuthenticated && (
+            <div className="text-sm">
+              <p>Avec un <strong>compte gratuit</strong>, en plus :</p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-5">
+                {AVANTAGES_COMPTE.map((avantage) => <li key={avantage}>{avantage}</li>)}
+              </ul>
+            </div>
+          )}
           <DialogFooter className="gap-2 sm:gap-2">
-            <Button asChild variant="outline">
-              <Link href={withNext("/register", "/grid")}>Créer un compte gratuit</Link>
-            </Button>
-            <Button type="button" onClick={print}>Imprimer sans compte</Button>
+            {isAuthenticated ? (
+              <Button type="button" onClick={print}>Imprimer</Button>
+            ) : (
+              <>
+                <Button asChild variant="outline">
+                  <AuthLink page="/register">Créer un compte gratuit</AuthLink>
+                </Button>
+                <Button type="button" onClick={print}>Imprimer sans compte</Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Les rendus du PDF : hors cadre mais mis en page, sinon l'export ne mesure rien */}
       <div ref={blankRef} aria-hidden className="pointer-events-none absolute -left-[9999px] top-0 w-[640px]">
-        <GridSvg grid={grid} variant="vierge" />
+        <GridSvg grid={grid} variant="vierge" definitionFill={definitionFillOf(pdfStyle)} />
       </div>
       <div ref={solutionRef} aria-hidden className="pointer-events-none absolute -left-[9999px] top-0 w-[640px]">
-        <GridSvg grid={grid} variant="solution" />
+        <GridSvg grid={grid} variant="solution" definitionFill={definitionFillOf(pdfStyle)} />
       </div>
     </>
   );

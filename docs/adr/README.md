@@ -39,6 +39,11 @@ Chaque décision structurante du projet est consignée dans un court document : 
 | [0035](0035-cadre-de-maintenance.md) | Le cadre de maintenance : Claude la fait ; six critères pour en sortir ; rituels et journal dans le dépôt ; un message le lundi, un bilan par mois | Proposée |
 | [0036](0036-pages-de-mots-hors-des-moteurs.md) | Les pages de mots en `noindex, follow` (un interrupteur, `MOTS_INDEXES`) ; un `<lastmod>` par page du sitemap, tiré de git | Acceptée |
 | [0037](0037-pas-de-cadeaux-sur-le-vps.md) | « Pas de cadeaux ! » sur le VPS sous un compte `pdc` sans droits : Podman rootless, son propre tunnel, plafonds de RAM, de CPU, de disque et de réseau ; sous-domaine sous conditions | Acceptée |
+| [0038](0038-creer-sans-compte.md) | Créer sans compte : un brouillon dans le navigateur, calculé par des routes sans état, rangé dans le compte à l'inscription ; l'invitation au bon moment ; revenir sur la page d'origine après la connexion | Proposée |
+| [0039](0039-mots-croises-a-la-main.md) | Les mots croisés à la main : un `type` dans la grille (`arrowword` / `crossword`), le même éditeur, numérotation à la française, définitions hors de la grille | Proposée |
+| [0040](0040-separations-des-expressions.md) | Séparations en pointillés entre les mots d'une expression : colonne `coupures` du lexique, `breaks` calculé à la lecture, intersection des graphies, l'apostrophe ne coupe pas | Acceptée |
+| [0041](0041-plusieurs-grilles-sur-l-appareil.md) | Plusieurs grilles sur l'appareil sans compte : liste de brouillons, `?brouillon=<id>`, 20 au plus, « Mes grilles » sans compte, PDF sans compte | Acceptée |
+| [0042](0042-un-mot-a-l-auteur-et-quoi-de-neuf.md) | Un mot à l'auteur (languette, message de contact au motif `mot`) et page « Quoi de neuf ? » | Acceptée |
 
 ## Modèle
 

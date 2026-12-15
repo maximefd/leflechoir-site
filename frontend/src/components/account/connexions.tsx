@@ -42,9 +42,9 @@ export function AccountConnections({ hasPassword, identities }: { hasPassword: b
   if (shown.length === 0) return null;
 
   return (
-    <section className="space-y-4 rounded-lg border p-6" aria-labelledby="connexions-titre">
+    <section className="space-y-4 rounded-[20px] border-[1.5px] border-trait p-6" aria-labelledby="connexions-titre">
       <div>
-        <h2 id="connexions-titre" className="text-lg font-semibold">Connexion</h2>
+        <h2 id="connexions-titre" className="text-[20px] font-bold">Connexion</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {hasPassword
             ? "Tu te connectes avec ton adresse e-mail et ton mot de passe."
@@ -52,7 +52,7 @@ export function AccountConnections({ hasPassword, identities }: { hasPassword: b
           Un compte relié ouvre aussi le tien, sans mot de passe.
         </p>
       </div>
-      <ul className="divide-y rounded-md border">
+      <ul className="divide-y rounded-[14px] border-[1.5px] border-trait">
         {shown.map((provider) => {
           const identity = identities.find((item) => item.provider === provider);
           const lastWay = identity && !hasPassword && identities.length === 1;

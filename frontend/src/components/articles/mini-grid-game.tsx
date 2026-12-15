@@ -39,7 +39,7 @@ export function MiniGridGame({ spec, title }: { spec: MiniGridSpec; title: strin
       </p>
       {/* La définition en cours colle en haut de l'écran (sous l'en-tête à partir de la tablette, 7,125 rem) : clavier
           ouvert ou grande grille, elle reste lisible */}
-      <p data-collant className="sticky top-0 z-10 -mx-4 mt-3 min-h-7 bg-background px-4 py-2 text-lg font-semibold text-foreground md:top-[7.125rem]" aria-live="polite" data-testid="mini-grid-clue">
+      <p data-collant className="sticky top-0 z-10 -mx-4 mt-3 min-h-7 bg-background px-4 py-2 text-lg font-semibold text-foreground md:top-[4.875rem]" aria-live="polite" data-testid="mini-grid-clue">
         {current && definition ? `${definition} (${plural(current.text.length, "lettre")})` : " "}
       </p>
       {/* Toute la largeur de l'article : en dessous de 64 px par case, les définitions ne se lisent plus ;

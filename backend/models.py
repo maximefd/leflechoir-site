@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 
+from crossword import grid_type
 from engine.arrows import clues_from_grid_data
 from extensions import db # MODIFICATION ICI : On importe 'db' depuis notre fichier central
 
@@ -153,6 +154,7 @@ class SavedGrid(db.Model):
             'id': self.id,
             'name': self.name,
             'layout': self.layout_id,
+            'type': grid_type(self.payload),
             'width': self.width,
             'height': self.height,
             'seed': self.seed,
@@ -422,7 +424,7 @@ class ContactMessage(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: _utcnow(), index=True)
     site = db.Column(db.String(10), nullable=False)
     lang = db.Column(db.String(5), nullable=False)
-    # suggestion, problem, data ; report : un signalement de contenu (règlement sur les services numériques, art. 16)
+    # suggestion, problem, data, mot (la languette « un mot à l'auteur ») ; report : un signalement de contenu (règlement sur les services numériques, art. 16)
     reason = db.Column(db.String(20), nullable=False)
     message = db.Column(db.Text, nullable=False)
     # L'adresse de réponse, facultative

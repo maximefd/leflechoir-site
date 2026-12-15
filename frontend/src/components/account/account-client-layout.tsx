@@ -24,6 +24,7 @@ import { MySuggestions } from "@/components/suggestions/my-suggestions";
 import { ApiKeys } from "@/components/account/api-keys";
 import { AccountConnections, goToProvider, type AccountIdentity } from "@/components/account/connexions";
 import { PROVIDER_LABELS, providerMessage, type Provider } from "@/components/auth/fournisseurs";
+import { AuthLink } from "@/components/auth/auth-link";
 
 type Account = {
   email: string; email_verified: boolean; dictionaries: number; words: number; grids: number; reussites?: number;
@@ -111,11 +112,11 @@ export function AccountClientLayout() {
   if (!isAuthenticated) {
     return (
       <main className="container mx-auto max-w-2xl p-4 md:p-8">
-        <div className="rounded-lg border bg-secondary/20 p-6 text-center">
-          <h1 className="text-xl font-semibold">Tu n&apos;es pas connecté</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Connecte-toi pour voir ton compte.</p>
+        <div className="rounded-[22px] bg-sauge p-8 text-center">
+          <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Tu n&apos;es pas connecté</h1>
+          <p className="mt-3 text-[16px] text-attenue">Connecte-toi pour voir ton compte.</p>
           <Button asChild size="sm" className="mt-4">
-            <Link href="/login">Se connecter</Link>
+            <AuthLink page="/login">Se connecter</AuthLink>
           </Button>
         </div>
       </main>
@@ -125,7 +126,7 @@ export function AccountClientLayout() {
   return (
     <main className="container mx-auto max-w-2xl space-y-8 p-4 md:p-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Mon compte</h1>
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Mon compte</h1>
         {account.data ? (
           <p className="mt-2 text-muted-foreground">
             Connecté avec <span className="font-medium text-foreground">{account.data.email}</span>.
@@ -133,7 +134,7 @@ export function AccountClientLayout() {
           </p>
         ) : null}
         {account.data && !account.data.email_verified ? (
-          <div className="mt-4 flex flex-col gap-2 rounded-md border bg-secondary/20 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-4 flex flex-col gap-2 rounded-[16px] bg-sauge p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
             <p>
               Adresse <strong>pas encore confirmée</strong> : ouvre le lien reçu par e-mail à l&apos;inscription.
             </p>
@@ -165,9 +166,9 @@ export function AccountClientLayout() {
 
       {account.data ? <ApiKeys emailVerified={account.data.email_verified} /> : null}
 
-      <section className="space-y-4 rounded-lg border border-destructive/40 p-6">
+      <section className="space-y-4 rounded-[20px] border-[1.5px] border-destructive/40 p-6">
         <div>
-          <h2 className="text-lg font-semibold">Supprimer mon compte</h2>
+          <h2 className="text-[20px] font-bold">Supprimer mon compte</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Ton adresse e-mail, ton mot de passe, tes connexions Google ou Microsoft, tes dictionnaires, leurs
             mots et tes grilles conservées sont effacés. C&apos;est <strong className="text-foreground">définitif</strong> : rien ne pourra être

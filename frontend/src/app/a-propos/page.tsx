@@ -3,11 +3,12 @@ import Link from "next/link";
 import { linkClass, Section } from "@/components/legal/section";
 import { site } from "@/config/site";
 import { publicPage } from "@/lib/seo";
+import { Languette } from "@/components/humain/languette";
 
 /**
  * À RELIRE PAR L'AUTEUR : page écrite par Claude le 20 octobre 2026 (#134). Les moteurs de réponse IA citent plus
- * volontiers un site dont on sait qui le fait et comment : la page le dit, sans nom (l'éditeur reste anonyme, comme
- * dans les mentions légales). Tout ce qu'elle affirme est vrai du site au 20/10/2026 ; à tenir à jour avec lui.
+ * volontiers un site dont on sait qui le fait et comment : la page le dit. Depuis le 14/12/2026, l'auteur y signe de son
+ * prénom (`authorFirstName`, comme la languette « Un mot à l'auteur ») ; les mentions légales ne changent pas. Tout ce qu'elle affirme est vrai du site au 20/10/2026 ; à tenir à jour avec lui.
  */
 export const metadata: Metadata = publicPage({
   path: "/a-propos",
@@ -26,6 +27,7 @@ const structuredData = {
     url: site.url,
     email: site.contactEmail,
     description: site.description,
+    founder: { "@type": "Person", givenName: site.authorFirstName },
   },
 };
 
@@ -36,9 +38,9 @@ export default function AProposPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
       />
-      <h1 className="text-3xl font-bold">Qui fait {site.name}</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Qui fait {site.name}</h1>
       <p className="mt-4 text-lg text-muted-foreground">
-        {site.name} est fait par un auteur de mots fléchés, en France. Il fabrique des grilles pour les voir résolues
+        {site.name} est fait par {site.authorFirstName}, auteur de mots fléchés, en France. Il fabrique des grilles pour les voir résolues
         à plusieurs, et il a construit ce site pour aider à faire ce qu&apos;il fait au crayon.
       </p>
 
@@ -95,10 +97,14 @@ export default function AProposPage() {
           <p>
             Une idée, une erreur dans une grille, un mot qui manque :{" "}
             <a href={`mailto:${site.contactEmail}`} className={linkClass}>{site.contactEmail}</a>, ou la{" "}
-            <Link href="/contact" className={linkClass}>page contact</Link>.
+            <Link href="/contact" className={linkClass}>page contact</Link>. Je lis tout.
           </p>
         </Section>
       </div>
+      <p className="mt-10 text-[17px] font-medium">
+        {site.authorFirstName}, auteur {site.nameAfterDe}
+      </p>
+      <Languette ecran="a-propos" toujours />
     </main>
   );
 }

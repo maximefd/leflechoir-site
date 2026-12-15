@@ -10,7 +10,7 @@ import { estPageMots, PUBLIC_PATHS } from "@/lib/seo";
 export const dynamic = "force-static";
 
 /** Les outils, le guide et les articles : ce qu'on veut voir remonter dans les moteurs */
-const MAIN_PATHS: readonly string[] = ["/search", "/grid", "/creer-des-mots-fleches", "/articles", "/mots-fleches-ia"];
+const MAIN_PATHS: readonly string[] = ["/search", "/grid", "/creer-des-mots-fleches", "/creer-des-mots-croises", "/articles", "/mots-fleches-ia"];
 
 /**
  * La date de génération des listes de mots (`make listes` ; elle ne change que quand la liste change) : celle de la

@@ -43,7 +43,7 @@ export function GrilleDuJour({ children, jourDuBuild }: { children?: ReactNode; 
 
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8" aria-busy={etat.cas === "attente"}>
-      <h1 className="text-3xl font-bold md:text-4xl">La grille du jour</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">La grille du jour</h1>
       {etat.cas === "attente" && <p className="mt-4 text-lg text-muted-foreground">La grille du jour s’installe…</p>}
       {etat.cas === "pas-encore" && (
         <p className="mt-4 text-lg text-muted-foreground">

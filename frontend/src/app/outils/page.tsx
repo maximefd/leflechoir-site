@@ -1,20 +1,9 @@
-import { type Metadata } from "next";
-import { PageRubrique } from "@/components/layout/page-rubrique";
-import { LIENS_OUTILS } from "@/components/layout/rubriques";
+import { redirect } from "next/navigation";
 
-// Une page de navigation, sans texte à elle : hors des moteurs, mais ses liens se suivent
-export const metadata: Metadata = {
-  title: "Outils",
-  description: "Trouver un mot par ses lettres, les listes de mots par longueur, et tes dictionnaires.",
-  robots: { index: false, follow: true },
-};
-
+/**
+ * Outils s'est fondu dans Créer (grande mise à jour, décembre 2026). En ligne, `out/_redirects` répond par une
+ * redirection permanente ; cette page ne sert qu'au développement et aux anciens liens servis sans elle.
+ */
 export default function OutilsPage() {
-  return (
-    <PageRubrique
-      titre="Outils"
-      chapo="Pour trouver le mot qui manque, dans une grille du site comme sur papier."
-      groupes={[{ liens: LIENS_OUTILS }]}
-    />
-  );
+  redirect("/creer");
 }

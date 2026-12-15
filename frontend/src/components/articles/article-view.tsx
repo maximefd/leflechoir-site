@@ -1,3 +1,4 @@
+import { Languette } from "@/components/humain/languette";
 import { Fragment } from "react";
 import Link from "next/link";
 import { ArticleEditor } from "@/components/articles/article-editor";
@@ -9,8 +10,8 @@ import { site } from "@/config/site";
 import { readingMinutes, SHOW_DRAFTS, wordCount, type Article, type RelatedFeature } from "@/content/articles/types";
 import { articleJsonLd } from "@/lib/seo";
 
-/** La signature des articles, écrits à la première personne. Provisoire : l'auteur choisit comment il signe. */
-export const BYLINE = `Par l’auteur ${site.nameAfterDe}`;
+/** La signature des articles, écrits à la première personne : « Par Maxime du Fléchoir » (choix de l'auteur, 14/12/2026). */
+export const BYLINE = `Par ${site.authorFirstName} ${site.nameAfterDe}`;
 
 const RELATED: Record<RelatedFeature, { href: string; label: string; text: string }> = {
   generer: { href: "/grid", label: "Générer une grille", text: "Le moteur remplit la grille, tu écris les définitions." },
@@ -28,7 +29,7 @@ export function ArticleView({ article }: { article: Article }) {
   if (article.draft && !SHOW_DRAFTS) {
     return (
       <main className="container mx-auto max-w-3xl p-4 md:p-8">
-        <h1 className="text-3xl font-bold md:text-4xl">{article.title}</h1>
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">{article.title}</h1>
         <p className="mt-4 text-muted-foreground">
           Cet article est en préparation. En attendant, <Link href="/articles" className={linkClass}>les autres articles</Link> t’attendent.
         </p>
@@ -65,7 +66,7 @@ export function ArticleView({ article }: { article: Article }) {
       {/* L'édition en place (ADR 0027) enrobe le texte : en mode lecture, l'article tel quel ; en édition,
           c'est le texte même qui devient écrivable, dans sa typographie. */}
       <ArticleEditor slug={article.slug} signature={`${BYLINE} · ${formatDate(article.published)}`}>
-        <h1 className="text-3xl font-bold md:text-4xl">{article.title}</h1>
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">{article.title}</h1>
         <p className="mt-4 text-lg text-muted-foreground">{article.chapo}</p>
         <p className="mt-4 text-sm text-muted-foreground">
           {BYLINE} · <time dateTime={article.published}>{formatDate(article.published)}</time>
@@ -123,6 +124,7 @@ export function ArticleView({ article }: { article: Article }) {
           </aside>
         )}
       </ArticleEditor>
+      <Languette ecran="articles" finDeLecture />
     </main>
   );
 }

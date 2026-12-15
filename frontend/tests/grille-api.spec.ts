@@ -67,6 +67,15 @@ test("une grille signée dit le nom de son auteur", async ({ page }) => {
   await expect(page.getByTestId("grille-tiers")).toContainText("nous ne la recevons pas");
 });
 
+test("une grille partagée depuis l'éditeur ne prête ni IA ni moteur à son auteur", async ({ page }) => {
+  const grille = fichierDeGrille("2026-10-28");
+  const aLaMain = { ...grille, words: grille.words.map((word) => ({ ...word, source: "auteur" })) };
+  await page.goto(lien(aLaMain, "jouer"));
+
+  await expect(page.getByTestId("grille-tiers")).toContainText("écrites par la personne qui te l'a envoyée, pas par nous.");
+  await expect(page.getByTestId("grille-tiers")).not.toContainText("IA");
+});
+
 test("signaler un contenu gardé : la bonne foi déclarée, et un accusé de réception promis", async ({ page }) => {
   // Règlement sur les services numériques, art. 16 (avis juridiques des 08 et 09/11/2026)
   await page.goto("/signaler");
@@ -99,6 +108,36 @@ test("un lien abîmé ne casse pas la page", async ({ page }) => {
   await expect(page.getByTestId("grille-absente")).toContainText("Ce lien est abîmé");
 });
 
+test("un lien dont les mots ne sont pas ceux des rangées dit qu'il est abîmé, sans écran blanc", async ({ page }) => {
+  const grille = fichierDeGrille("2026-10-28");
+  // Un mot oublié par celui qui a écrit le lien : la grille ne se dessine pas (tests de la recette du 15/12/2026)
+  grille.words.pop();
+
+  await page.goto(lien(grille, "jouer"));
+
+  await expect(page.getByTestId("grille-absente")).toContainText("Ce lien est abîmé");
+});
+
+test("un mot mystère sur une case qui ne porte pas sa lettre : lien abîmé, pas d'écran blanc", async ({ page }) => {
+  await page.goto(lien({ ...fichierDeGrille("2026-10-28"), mystery: { word: "ZZZ", cells: [{ x: 99, y: 99 }, { x: 0, y: 0 }, { x: 1, y: 0 }] } }));
+
+  await expect(page.getByTestId("grille-absente")).toContainText("Ce lien est abîmé");
+});
+
+test("un navigateur sans DecompressionStream (iPhone d'avant iOS 16.4) ouvre quand même le lien", async ({ page }) => {
+  await page.addInitScript(() => {
+    // @ts-expect-error : on retire au navigateur ce que les anciens n'ont pas
+    delete window.DecompressionStream;
+    // @ts-expect-error : idem
+    delete window.CompressionStream;
+  });
+
+  await page.goto(lien(fichierDeGrille("2026-10-28"), "jouer"));
+
+  await expect(page.getByTestId("grille-absente")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Joker" })).toBeVisible();
+});
+
 test("le lien préparé d'une IA : un « & » oublié compris quand même, et la grille lancée sans clic", async ({ page }) => {
   // Le lien tel que Le Chat l'a écrit le 27/10/2026 : « mystere » collé aux mots faute de « & »
   await page.goto("/creer?lang=fr&taille=10x10&mots=grandmere,Léo,Jade,cadeau,gateau,bougie,mystere=anniversaire&niveau=facile&utm_source=chat.mistral.ai");
@@ -117,8 +156,7 @@ test("le lien préparé comprend les tailles du générateur par leur nom : « m
   await page.goto("/creer?taille=moyenne&mots=Eric");
 
   await expect(page).toHaveURL(/\/grid$/);
-  await expect(page.getByLabel("Largeur")).toHaveValue("10");
-  await expect(page.getByLabel("Hauteur")).toHaveValue("13");
+  await expect(page.getByRole("radio", { name: /Moyenne\s*10\s*×\s*13/ })).toBeChecked();
   await expect(page.getByText(/^Eric$/i).first()).toBeVisible();
 });
 
@@ -127,8 +165,7 @@ test("le lien préparé marche aussi sur /grid, l'adresse qu'une IA donne d'elle
   await page.goto("/grid?taille=moyenne&mots=Eric&utm_source=chatgpt.com");
 
   await expect(page).toHaveURL(/\/grid\?utm_source=chatgpt\.com$/);
-  await expect(page.getByLabel("Largeur")).toHaveValue("10");
-  await expect(page.getByLabel("Hauteur")).toHaveValue("13");
+  await expect(page.getByRole("radio", { name: /Moyenne\s*10\s*×\s*13/ })).toBeChecked();
   await expect(page.getByText(/^Eric$/i).first()).toBeVisible();
 });
 

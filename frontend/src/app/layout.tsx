@@ -1,12 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { site } from "@/config/site";
 import { baseOpenGraph, OG_IMAGE } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import "./globals.css";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 // Le nom vient de la configuration du site (ADR 0017) : chaque page ne donne que son propre titre
 // Sur Android, le clavier qui s'ouvre rétrécit la page au lieu de la recouvrir : la case qu'on remplit et la
@@ -25,7 +22,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang={site.lang} suppressHydrationWarning>
-      <body className={cn("min-h-screen bg-background font-sans antialiased", inter.variable)}>
+      <body className={cn("min-h-screen bg-background font-sans antialiased")}>
         <Providers>{children}</Providers>
       </body>
     </html>

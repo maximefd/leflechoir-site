@@ -760,7 +760,10 @@
           "source": "common",
           "text": "ABATJOUR",
           "x": 4,
-          "y": 1
+          "y": 1,
+          "breaks": [
+            4
+          ]
         },
         {
           "direction": "across",
@@ -841,7 +844,10 @@
           "source": "common",
           "text": "LAHAUT",
           "x": 0,
-          "y": 7
+          "y": 7,
+          "breaks": [
+            2
+          ]
         },
         {
           "direction": "down",

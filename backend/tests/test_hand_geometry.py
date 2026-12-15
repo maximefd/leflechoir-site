@@ -17,8 +17,9 @@ def test_a_magazine_geometry_is_drawn_at_the_requested_size(client):
         "rows": rows}
 
 
-def test_a_geometry_needs_an_account(client):
-    assert send(client, "post", "/api/grids/geometry", {"width": 7, "height": 9}, {}).status_code == 401
+def test_a_geometry_is_drawn_without_an_account_too(client):
+    """Le départ « grille de magazine » d'un brouillon sans compte (ADR 0038) : rien n'est enregistré, rien n'est lu."""
+    assert send(client, "post", "/api/grids/geometry", {"width": 7, "height": 9, "seed": 3}, {}).status_code == 200
 
 
 def test_a_size_out_of_range_is_refused(client):

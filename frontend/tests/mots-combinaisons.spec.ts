@@ -206,7 +206,7 @@ test("signaler un mot de la liste : mode signalement, puis un clic envoie l'orig
 
   await page.getByRole("button", { name: "Signaler un mot" }).click();
   const mot = ((await premier.locator("span").textContent()) ?? "").trim();
-  await premier.getByRole("button", { name: new RegExp(`Signaler « ${mot} »`) }).click();
+  await premier.getByRole("button", { name: new RegExp(`^Signaler un mot : ${mot}$`) }).click();
 
   await expect.poll(() => envois).toEqual([{ kind: "remove", word: mot, source: "mots" }]);
 });

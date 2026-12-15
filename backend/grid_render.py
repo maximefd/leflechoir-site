@@ -23,7 +23,11 @@ NUMBER_SIZE = CELL * 0.24
 MYSTERY_GAP, MYSTERY_TITLE = 36, 28
 MYSTERY_BOX = {"max": 78, "min": 46}
 MYSTERY_WORD_GAP, MYSTERY_LINE_GAP = 0.5, 0.3
-PAPER = {"cell": "#ffffff", "definition": "#e9e7e2", "line": "#1b1b1b", "letter": "#111111"}
+# Séparateur des mots d'une expression (port de `SEPARATOR` dans grid-svg.tsx) : le trait plein du bord commun est
+# effacé (`gap`, couleur du papier), puis redessiné en pointillé
+SEPARATOR = {"color": "#17150f", "width": LINE * 1.6, "dash": "7 7", "inset": 4, "gap": "#ffffff", "gap_width": LINE + 1}
+MYSTERY_CLUE_SIZE, MYSTERY_CLUE_LINE, MYSTERY_CLUE_MAX_LINES = 22, 1.3, 3  # la définition du mot mystère
+PAPER = {"cell": "#ffffff", "definition": "#ecebe6", "line": "#17150f", "letter": "#17150f"}
 FONT_FILE = os.path.join(os.path.dirname(__file__), "fonts", "archivo-narrow-700.ttf")
 FONT_FAMILY = "ArchivoNarrow"
 
@@ -172,6 +176,36 @@ def _arrow_shape(arrow: str, offset: float):
     return None
 
 
+def mystery_clue_lines(clue: str, width: float) -> list[str]:
+    """La définition du mot mystère coupée en lignes, par mots (port de `mysteryClueLines`).
+
+    Au plus `MYSTERY_CLUE_MAX_LINES` lignes : au-delà, la dernière se termine par « … ».
+    """
+    max_chars = max(1, math.floor(width / (MYSTERY_CLUE_SIZE * 0.5)))
+    lines: list[str] = []
+    current = ""
+    for word in clue.split():
+        while len(word) > max_chars:  # un mot plus long que la ligne est coupé net
+            if current:
+                lines.append(current)
+                current = ""
+            lines.append(word[:max_chars])
+            word = word[max_chars:]
+        candidate = f"{current} {word}" if current else word
+        if len(candidate) > max_chars:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    if len(lines) > MYSTERY_CLUE_MAX_LINES:
+        lines = lines[:MYSTERY_CLUE_MAX_LINES]
+        last = lines[-1]
+        lines[-1] = last[:max_chars - 1].rstrip() + "…"
+    return lines
+
+
 def mystery_layout(word: str, width: float) -> dict:
     """La rangée du mot mystère au-dessus de la grille (port de `mysteryLayout`)."""
     groups = [group for group in word.split(" ") if group]
@@ -238,7 +272,9 @@ def render_svg(grid: dict, clues: dict[str, str] | None, solution: bool, lang: s
     if clues is None:
         clues = {word_key(word): word["clue"] for word in grid["words"] if word.get("clue")}
     row = mystery_layout(mystery["word"], width * CELL) if mystery else None
-    extra = MYSTERY_GAP + MYSTERY_TITLE * 1.4 + row["height"] if row else 0
+    clue_lines = mystery_clue_lines(mystery.get("clue") or "", width * CELL) if mystery else []
+    clue_height = len(clue_lines) * MYSTERY_CLUE_SIZE * MYSTERY_CLUE_LINE
+    extra = MYSTERY_GAP + MYSTERY_TITLE * 1.4 + clue_height + row["height"] if row else 0
     footer = SIGNATURE_GAP + SIGNATURE_SIZE if signature else 0
     total_height = height * CELL + extra + footer + BORDER
     family = f"{FONT_FAMILY}, 'Archivo Narrow', 'Arial Narrow', sans-serif"
@@ -252,9 +288,14 @@ def render_svg(grid: dict, clues: dict[str, str] | None, solution: bool, lang: s
     ]
 
     if mystery and row:
-        top = MYSTERY_TITLE * 1.4
+        top = MYSTERY_TITLE * 1.4 + clue_height
         parts.append(f'<text x="{_n(width * CELL / 2)}" y="{MYSTERY_TITLE}" text-anchor="middle" '
                      f'font-size="{MYSTERY_TITLE}" fill="{PAPER["letter"]}">{MYSTERY_TITLES.get(lang, "")}</text>')
+        for index, text in enumerate(clue_lines):
+            line_y = MYSTERY_TITLE * 1.4 + (index + 1) * MYSTERY_CLUE_SIZE * MYSTERY_CLUE_LINE - MYSTERY_CLUE_SIZE * 0.3
+            parts.append(f'<text x="{_n(width * CELL / 2)}" y="{_n(line_y)}" text-anchor="middle" '
+                         f'font-size="{MYSTERY_CLUE_SIZE}" font-style="italic" font-weight="400" '
+                         f'fill="{PAPER["letter"]}">{escape(text)}</text>')
         for box in row["boxes"]:
             size = row["size"]
             parts.append(f'<rect x="{_n(box["x"])}" y="{_n(top + box["y"])}" width="{_n(size)}" height="{_n(size)}" '
@@ -272,6 +313,12 @@ def render_svg(grid: dict, clues: dict[str, str] | None, solution: bool, lang: s
             fill = PAPER["definition"] if char == "#" else PAPER["cell"]
             parts.append(f'<rect x="{x * CELL}" y="{y * CELL}" width="{CELL}" height="{CELL}" fill="{fill}" '
                          f'stroke="{PAPER["line"]}" stroke-width="{LINE}"/>')
+    for x1, y1, x2, y2 in separator_lines(grid["words"], rows):
+        parts.append(f'<line x1="{_n(x1)}" y1="{_n(y1)}" x2="{_n(x2)}" y2="{_n(y2)}" '
+                     f'stroke="{SEPARATOR["gap"]}" stroke-width="{_n(SEPARATOR["gap_width"])}"/>')
+        parts.append(f'<line data-separator="" x1="{_n(x1)}" y1="{_n(y1)}" x2="{_n(x2)}" y2="{_n(y2)}" '
+                     f'stroke="{SEPARATOR["color"]}" stroke-width="{_n(SEPARATOR["width"])}" '
+                     f'stroke-dasharray="{SEPARATOR["dash"]}"/>')
     if solution:
         for y, line in enumerate(rows):
             for x, char in enumerate(line):
@@ -321,6 +368,26 @@ def render_svg(grid: dict, clues: dict[str, str] | None, solution: bool, lang: s
                      f'text-anchor="end" font-size="{SIGNATURE_SIZE}" fill="{PAPER["letter"]}">{escape(text)}</text>')
     parts.append("</g></svg>")
     return "".join(parts)
+
+
+def separator_lines(words: list[dict], rows: list[str]) -> list[tuple[float, float, float, float]]:
+    """Les traits de séparation (`breaks` de chaque mot) : (x1, y1, x2, y2), entre deux cases lettres seulement."""
+    pad = SEPARATOR["inset"]
+
+    def is_letter(x, y):
+        return 0 <= y < len(rows) and 0 <= x < len(rows[y]) and rows[y][x] != "#"
+
+    lines = []
+    for word in words:
+        across = word.get("direction") == "across"
+        for k in word.get("breaks") or []:
+            bx, by = (word["x"] + k - 1, word["y"]) if across else (word["x"], word["y"] + k - 1)
+            ax, ay = (word["x"] + k, word["y"]) if across else (word["x"], word["y"] + k)
+            if not (is_letter(bx, by) and is_letter(ax, ay)):
+                continue
+            lines.append((ax * CELL, ay * CELL + pad, ax * CELL, ay * CELL + CELL - pad) if across
+                         else (ax * CELL + pad, ay * CELL, ax * CELL + CELL - pad, ay * CELL))
+    return lines
 
 
 def render_png(svg: str, width: int = PNG_WIDTH) -> bytes:

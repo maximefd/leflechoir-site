@@ -36,7 +36,7 @@ const PROCESSORS = [
 export default function PrivacyPage() {
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8">
-      <h1 className="text-3xl font-bold">Confidentialité</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Confidentialité</h1>
       <p className="mt-2 text-sm text-muted-foreground">Dernière mise à jour : 14 novembre 2026</p>
 
       <div className="mt-8 space-y-8 text-muted-foreground">
@@ -231,6 +231,13 @@ export default function PrivacyPage() {
               techniques tiennent leurs propres journaux, pour les durées que leur documentation indique.
             </li>
             <li>
+              <strong className="text-foreground">Les grilles créées sans compte</strong> : elles restent dans ton
+              navigateur (son stockage local), vingt au plus. À chaque modification, la grille passe par le serveur,
+              qui calcule ses mots et ses suggestions puis l&apos;oublie aussitôt : rien n&apos;est écrit en base ni
+              mesuré. Elle n&apos;est gardée chez nous que si tu la ranges dans un compte. Elles disparaissent quand tu
+              effaces les données du navigateur, ou quand tu te déconnectes.
+            </li>
+            <li>
               <strong className="text-foreground">Les rapports d&apos;erreur</strong> : quand quelque chose casse, la
               page ou l&apos;action en cause part chez Sentry, sans adresse IP, cookie, mot de passe ni contenu de
               formulaire. Sentry les efface au bout de 90 jours au plus.
@@ -334,7 +341,8 @@ export default function PrivacyPage() {
             Le formulaire de la page{" "}
             <Link href="/contact" className={linkClass}>Contact</Link> garde : ton message, son motif, l&apos;adresse
             de réponse si tu en donnes une, la date, et, si tu l&apos;as joint (« Signaler ce problème »),
-            l&apos;identifiant de la requête qui a échoué. Connecté, le message est lié à ton compte et disparaît avec
+            l&apos;identifiant de la requête qui a échoué. Le petit mot laissé à l&apos;auteur depuis la languette « Un
+            mot à l&apos;auteur » est un message de ce formulaire, gardé de la même façon. Connecté, le message est lié à ton compte et disparaît avec
             lui ; sans compte, rien d&apos;autre ne te désigne, ni adresse IP ni empreinte. Seul l&apos;auteur le lit,
             dans son espace réservé. L&apos;e-mail qui le prévient ne recopie pas ton message : il passe donc par le
             prestataire d&apos;envoi sans son contenu. Les messages sont effacés au bout de 12 mois (intérêt
@@ -404,7 +412,7 @@ export default function PrivacyPage() {
 
         <Section title="Tes droits">
           <p>
-            Tu peux consulter tes données dans l&apos;application (Mon compte, Mes grilles, et tes dictionnaires dans Outils), les
+            Tu peux consulter tes données dans l&apos;application (Mon compte, Mes grilles et Mes dictionnaires, dans le menu du compte), les
             corriger, les effacer, en demander la limitation, demander à les recevoir dans un format lisible, et
             t&apos;opposer aux traitements fondés sur l&apos;intérêt légitime : la mesure d&apos;usage, l&apos;empreinte
             du jour et les journaux techniques (RGPD, art. 15 à 22). Vu ces durées très courtes, une demande sur une

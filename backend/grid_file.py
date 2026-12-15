@@ -10,7 +10,8 @@ la dessiner, vérifier ses définitions ou l'ouvrir sur le site. Le format est p
                 "clue_cell": {"x": 0, "y": 0}, "arrow": "right_then_down",
                 "clue_shares_cell": true, "clue_max_chars": 43, "clue": "Elle a ses cases"},
                {"answer": "DEGOU", "display": "dégou", …}, …],   # display : la forme écrite, quand elle diffère
-     "mystery": {"word": "CLAUDE", "cells": [{"x": 5, "y": 6}, …]},
+               {"answer": "POMMEDETERRE", "breaks": [5, 7], …}, …],  # breaks : séparations d'une expression, facultatif
+     "mystery": {"word": "CLAUDE", "cells": [{"x": 5, "y": 6}, …], "clue": "Prénom d'un assistant"},   # clue : facultative
      "author": "Mamie Jo"}                                   # facultatif : la grille signée de son auteur
 
 À la lecture, on ne croit que les lignes, la place et le sens des mots, et les définitions : la case de définition, la
@@ -24,7 +25,7 @@ import re
 import zlib
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from engine.arrows import clue_for_slot
 from grid_render import clue_capacity, clue_cells, word_key, wrap_definition
@@ -71,12 +72,25 @@ class WordIn(FileModel):
     source: Literal["required", "preferred", "lexicon"] | None = None
     # La forme écrite (« dégou » pour DEGOU) : une aide pour qui écrit la définition, jamais vérifiée
     display: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40, pattern=PLAIN_TEXT)] | None = None
+    # Les séparations d'une expression (« pomme de terre » → [5, 7]) : un indice k veut dire « un séparateur entre la
+    # lettre k-1 et la lettre k ». Facultatif, trié, sans doublon ; dessiné en pointillés
+    breaks: Annotated[list[int], Field(max_length=19)] | None = None
     clue: Annotated[str, StringConstraints(strip_whitespace=True, max_length=400)] | None = None
+
+    @model_validator(mode="after")
+    def valid_breaks(self):
+        if self.breaks is not None and (self.breaks != sorted(set(self.breaks))
+                                        or any(not 1 <= k < len(self.answer) for k in self.breaks)):
+            raise ValueError("breaks : des indices triés, sans doublon, entre 1 et la longueur du mot moins 1")
+        return self
 
 
 class MysteryIn(FileModel):
     word: Annotated[str, StringConstraints(pattern=r"^[A-Z]+( [A-Z]+)*$", max_length=40)]
     cells: Annotated[list[CellIn], Field(max_length=20)]
+    # Sa définition, facultative : un ancien lecteur l'ignore (le format reste en version 1)
+    clue: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120,
+                                           pattern=PLAIN_TEXT)] | None = None
 
 
 class GridFileIn(FileModel):
@@ -131,6 +145,7 @@ def complete(rows: list[str], words: list[dict]) -> list[dict]:
             "length": len(word["answer"]),
             "source": word.get("source") or "lexicon",
             **({"display": word["display"]} if word.get("display") else {}),
+            **({"breaks": list(word["breaks"])} if word.get("breaks") else {}),
             "clue_cell": {"x": found[0][0], "y": found[0][1]} if found else None,
             "arrow": ARROWS.get(found[1]) if found else None,
             "clue": word.get("clue") or None,
@@ -150,6 +165,8 @@ def build(lang: str, level: str, seed, rows: list[str], words: list[dict], myste
             "width": len(rows[0]), "height": len(rows), "seed": seed, "rows": rows, "words": complete(rows, words)}
     if mystery:
         grid["mystery"] = {"word": mystery["word"], "cells": mystery["cells"]}
+        if mystery.get("clue"):
+            grid["mystery"]["clue"] = mystery["clue"]
     if author:
         grid["author"] = author
     return grid

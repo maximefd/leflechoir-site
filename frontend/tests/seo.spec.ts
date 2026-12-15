@@ -14,15 +14,21 @@ const NOMBRES = ["deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf
 const PUBLIC_PAGES = [
   { path: "/", title: "Le Fléchoir — créer des mots fléchés de pro, simplement", canonical: SITE_URL },
   { path: "/search", title: "Recherche de mots | Le Fléchoir", canonical: `${SITE_URL}/search` },
-  { path: "/grid", title: "Générer une grille | Le Fléchoir", canonical: `${SITE_URL}/grid` },
+  { path: "/grid", title: "Générateur de mots fléchés gratuit en ligne | Le Fléchoir", canonical: `${SITE_URL}/grid` },
   {
     path: "/creer-des-mots-fleches",
     title: "Comment créer des mots fléchés : de l’idée à la grille | Le Fléchoir",
     canonical: `${SITE_URL}/creer-des-mots-fleches`,
   },
+  {
+    path: "/creer-des-mots-croises",
+    title: "Créer des mots croisés en ligne, gratuitement | Le Fléchoir",
+    canonical: `${SITE_URL}/creer-des-mots-croises`,
+  },
   { path: "/jouer", title: "Mots fléchés du jour, gratuits et en ligne | Le Fléchoir", canonical: `${SITE_URL}/jouer` },
   { path: "/articles", title: "Articles sur les mots fléchés | Le Fléchoir", canonical: `${SITE_URL}/articles` },
   { path: "/a-propos", title: "Qui fait Le Fléchoir | Le Fléchoir", canonical: `${SITE_URL}/a-propos` },
+  { path: "/quoi-de-neuf", title: "Quoi de neuf ? | Le Fléchoir", canonical: `${SITE_URL}/quoi-de-neuf` },
   {
     path: "/mots-fleches-ia",
     title: "Créer des mots fléchés avec ChatGPT, Claude ou Le Chat | Le Fléchoir",
@@ -98,7 +104,7 @@ test("l'accueil décrit l'application et ses questions fréquentes en données s
   // La FAQ des données structurées est celle qui s'affiche : mêmes questions, même ordre
   const faq = json["@graph"][1];
   expect(faq["@type"]).toBe("FAQPage");
-  const affichees = await page.getByRole("region", { name: "Questions fréquentes" }).locator("dt").allTextContents();
+  const affichees = (await page.getByRole("region", { name: "Questions fréquentes" }).locator("summary[data-question]").allTextContents()).map((t) => t.trim());
   expect(affichees.length).toBeGreaterThanOrEqual(6);
   expect(faq.mainEntity.map((q: { name: string }) => q.name)).toEqual(affichees);
   expect(affichees).toContain("Comment créer des mots fléchés gratuitement ?");
@@ -113,6 +119,7 @@ test("l'accueil mène au connecteur et à l'API depuis son contenu, pas seulemen
   await expect(main.getByRole("link", { name: "l'API pour les développeurs" })).toHaveAttribute("href", "/developpeurs");
   // La FAQ y mène aussi, et répond à la question de l'API (dans les données structurées et llms.txt)
   const faq = page.getByRole("region", { name: "Questions fréquentes" });
+  await faq.getByText(/^Plus de questions/).click();
   await expect(faq.getByText("Existe-t-il une API pour créer des mots fléchés ?")).toBeVisible();
   await expect(faq.locator('a[href="/developpeurs"]')).toHaveCount(2);
   await expect(faq.locator('a[href="/mots-fleches-ia"]')).toHaveCount(2);
@@ -160,6 +167,9 @@ test("le sitemap liste les pages publiques, et elles seules", async ({ request }
   ]);
 });
 
+/** Le jour à Paris, au format AAAA-MM-JJ (comme `aujourdhui()` du site). */
+const aujourdhuiAParis = () => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+
 test("le sitemap date chaque page (lastmod), sans date à venir", async ({ request }) => {
   const body = await (await request.get("/sitemap.xml")).text();
   const entrees = [...body.matchAll(/<url>\s*<loc>(.*?)<\/loc>([\s\S]*?)<\/url>/g)];
@@ -169,7 +179,13 @@ test("le sitemap date chaque page (lastmod), sans date à venir", async ({ reque
     const lastmod = reste.match(/<lastmod>(.*?)<\/lastmod>/)?.[1];
     // Une page fixe : la date du dernier commit qui l'a touchée (scripts/dates-des-pages.mjs)
     expect(lastmod, url).toMatch(/^\d{4}-\d{2}-\d{2}/);
-    expect(Date.parse(lastmod ?? ""), url).toBeLessThanOrEqual(Date.now());
+    if (/^\d{4}-\d{2}-\d{2}$/.test(lastmod ?? "")) {
+      // Une date sans heure (grille du jour, article) est un jour du calendrier de Paris : celui du site. Lue par
+      // Date.parse, elle deviendrait minuit UTC, « à venir » chaque nuit entre minuit et 1 h ou 2 h à Paris
+      expect(lastmod! <= aujourdhuiAParis(), url).toBe(true);
+    } else {
+      expect(Date.parse(lastmod ?? ""), url).toBeLessThanOrEqual(Date.now());
+    }
   }
 });
 
@@ -236,6 +252,8 @@ test("la page contact donne les deux adresses, et le pied de page y mène", asyn
 });
 
 test("les pages publiques ne renvoient plus vers GitHub, qui deviendra privé", async ({ page }) => {
+  // Toutes les pages publiques dans un seul test : 30 s ne suffisent pas quand le Mac de la CI locale est chargé
+  test.slow();
   for (const { path } of PUBLIC_PAGES) {
     await page.goto(path);
     await expect(page.locator('a[href*="github.com"]'), path).toHaveCount(0);

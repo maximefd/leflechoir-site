@@ -5,11 +5,13 @@ from flask import Flask
 from flask_cors import CORS
 from datetime import timedelta
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.routing import IntegerConverter
 
 from models import db
 from auth import bcrypt, auth_bp
 from oidc import oidc_bp
 from routes import MAX_QUALITY_BUDGET_S, main_bp
+from drafts import drafts_bp
 from extensions import jwt, migrate
 from security import init_rate_limiting, register_error_handlers, register_jwt_callbacks, register_security_headers
 from lexicon_loader import LexiconManager
@@ -147,6 +149,11 @@ DEFAULT_SETTINGS = dict(
     RATELIMIT_GENERATE='10 per minute',
     # Appelé à chaque frappe de l'auteur, et sans génération : plafond de la recherche, pas de la génération
     RATELIMIT_DIFFICULTY='120 per minute',
+    # Les brouillons sans compte (ADR 0038) : un appel par lettre posée, sans base ; un plafond anti-robot seulement
+    RATELIMIT_DRAFTS='300 per minute',
+    # Les suggestions d'un brouillon, ouvertes à tous, coûtent jusqu'à 70 ms de calcul (audit sécurité du 15/12/2026) :
+    # un plafond à part, plus bas que celui d'une lettre posée. On les demande au clic, pas à chaque frappe
+    RATELIMIT_DRAFT_SUGGESTIONS='60 per minute',
     LEXICON_PATH=None,  # Lexique curé ; à défaut, le DELA complet (backend/dela_clean.csv)
     SENS_PATH=None,  # Le sens des mots (ADR 0028) ; à défaut, sens.sqlite à côté de LEXICON_PATH
     RATELIMIT_SENS='120 per minute',
@@ -226,6 +233,14 @@ DEFAULT_SETTINGS = dict(
 def parse_cors_origins(value: str) -> list[str]:
     return [origin.strip() for origin in value.split(',') if origin.strip()]
 
+
+
+class BoundedIntConverter(IntegerConverter):
+    """`<int:…>` borné aux entiers de PostgreSQL (2^31 - 1) : un identifiant plus grand n'existe pas."""
+
+    def __init__(self, map, *args, **kwargs):
+        kwargs.setdefault('max', 2**31 - 1)
+        super().__init__(map, *args, **kwargs)
 
 def _load_config_from_env() -> dict:
     """Construit la configuration depuis l'environnement.
@@ -445,10 +460,15 @@ def create_app(test_config=None):
     register_jwt_callbacks(jwt)
     register_error_handlers(app)
     register_security_headers(app)
+    # Un identifiant d'adresse (`<int:grid_id>`) au-delà de ce que PostgreSQL range dans un entier : introuvable (404),
+    # plutôt qu'une erreur 500 qui déclencherait l'alerte (tests de la recette, 15/12/2026). Avant les blueprints :
+    # leurs règles lisent le convertisseur en s'enregistrant
+    app.url_map.converters['int'] = BoundedIntConverter
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(oidc_bp)
     app.register_blueprint(main_bp)
+    app.register_blueprint(drafts_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(audience_bp)
     app.register_blueprint(contact_bp)

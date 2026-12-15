@@ -238,6 +238,23 @@ def test_giving_up_at_the_provider_comes_back_to_the_login(client, fake):
     assert location(response) == ("/login", {"erreur": "oidc_cancelled"})
 
 
+def test_giving_up_keeps_the_page_to_come_back_to(client, fake):
+    """Une connexion ratée revient à /login avec sa destination : réessayer ramène toujours à la page d'origine."""
+    query = start(client, next="/grids/edit?id=12")
+
+    response = client.get(f"/api/auth/oidc/google/callback?error=access_denied&state={query['state']}")
+
+    assert location(response) == ("/login", {"erreur": "oidc_cancelled", "next": "/grids/edit?id=12"})
+
+
+def test_a_dangerous_destination_is_not_kept_on_failure(client, fake):
+    query = start(client, next="//exemple.com")
+
+    response = client.get(f"/api/auth/oidc/google/callback?error=access_denied&state={query['state']}")
+
+    assert location(response) == ("/login", {"erreur": "oidc_cancelled"})
+
+
 @pytest.mark.parametrize("next_path", ["//exemple.com", "https://exemple.com", "/\\exemple.com", "grids"])
 def test_the_return_stays_on_the_site(client, fake, next_path):
     response, _ = finish(client, fake, email=unique_email(), start_params={"next": next_path})

@@ -38,7 +38,7 @@ test("écrire les définitions d'une grille, puis l'exporter", async ({ page }) 
   await page.getByLabel("Email").fill(`editeur_${Date.now()}@test.com`);
   await page.getByLabel("Mot de passe").fill("TestPassword123");
   await page.getByRole("button", { name: "Créer un compte" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 
   // La session est en cookies (ADR 0015) : la requête du test les partage avec la page, et recopie le
   // jeton CSRF comme le fait le frontend
@@ -52,12 +52,12 @@ test("écrire les définitions d'une grille, puis l'exporter", async ({ page }) 
 
   await page.goto(`/grids/edit?id=${gridId}`);
   await expect(page.getByRole("heading", { name: "Grille à définir" })).toBeVisible();
-  await expect(page.getByText("0 définition sur 2")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Définitions écrites" })).toHaveAttribute("aria-valuenow", "0");
 
   // Une grille neuve s'ouvre sur la première étape : relire les mots, avant de les définir
-  await expect(page.getByRole("button", { name: /Relire les mots/ })).toHaveAttribute("aria-current", "step");
+  await expect(page.getByRole("button", { name: /Remplir la grille/ })).toHaveAttribute("aria-current", "step");
   await expect(page.getByText("Les 2 mots de la grille")).toBeVisible();
-  await page.getByRole("button", { name: /Les mots me conviennent/ }).click();
+  await page.getByRole("button", { name: "Passer aux définitions" }).click();
 
   // Le premier mot est choisi d'office : on arrive et on écrit, sans clic d'amorçage
   await expect(page.getByLabel("Définition de AS")).toBeFocused();
@@ -162,8 +162,8 @@ test("écrire les définitions d'une grille, puis l'exporter", async ({ page }) 
   await page.getByRole("button", { name: "Sortir de l'archive" }).click();
   await expect(page.getByText("Archivée", { exact: true })).toHaveCount(0);
 
-  // --- Relire les mots : corriger la grille à la main (ADR 0012) ---
-  await page.getByRole("button", { name: /Relire les mots/ }).click();
+  // --- Remplir la grille : corriger la grille à la main (ADR 0012) ---
+  await page.getByRole("button", { name: /Remplir la grille/ }).click();
   // La case (1,1) porte le L de ILE : on en fait un Z, mot que le lexique ne connaît pas
   await page.locator("svg rect.cursor-text").nth(3).click();
   await page.keyboard.press("z");
@@ -171,10 +171,10 @@ test("écrire les définitions d'une grille, puis l'exporter", async ({ page }) 
   await expect(page.getByRole("button", { name: /^Ajouter$/ }).first()).toBeVisible();
 
   // Les propositions ne cassent aucun croisement : en cliquer une réécrit le mot entier.
-  // « Remplacer le mot » plutôt que « combler les trous » : ici on veut un autre mot, pas le même.
+  // La liste « autres mots », ou celle des mots qui changent aussi une lettre croisée (les mots qui croisent restent
+  // des mots du lexique) : ici on veut un autre mot, pas le même.
   await page.locator("svg rect.cursor-text").nth(2).click();
-  await page.getByRole("button", { name: "Remplacer le mot" }).click();
-  const suggestion = page.locator("li > button.font-mono").first();
+  const suggestion = page.getByRole("list", { name: /autres? mots?|qui changen?t? aussi/ }).getByRole("button").first();
   await expect(suggestion).toBeVisible({ timeout: 15_000 });
   const mot = (await suggestion.textContent())?.trim() ?? "";
   await suggestion.click();
@@ -188,8 +188,7 @@ test("écrire les définitions d'une grille, puis l'exporter", async ({ page }) 
   await expect(page.getByText(/3 lettres/)).toBeVisible();
 
   // Les propositions comblent le trou en gardant ce qui reste en place
-  await page.getByRole("button", { name: "Combler les trous" }).click();
-  const comble = page.locator("li > button.font-mono").first();
+  const comble = page.getByRole("list", { name: /toutes tes lettres/ }).getByRole("button").first();
   await expect(comble).toBeVisible({ timeout: 15_000 });
 
   // Annuler rend la lettre effacée ; rétablir la retire de nouveau
@@ -200,7 +199,7 @@ test("écrire les définitions d'une grille, puis l'exporter", async ({ page }) 
   await page.getByRole("button", { name: "Annuler" }).click();
 
   // --- Le bloc-notes suit la grille ---
-  await page.getByLabel("Notes").fill("Idée : thème musique");
+  await page.getByLabel("Brouillon · notes personnelles").fill("Idée : thème musique");
   // On attend l'enregistrement **des notes**, et non n'importe quel PATCH : les lettres en écrivent
   // aussi, et attendre le mauvais rechargerait la page avant que le texte ne soit parti.
   await page.waitForResponse(
@@ -210,7 +209,7 @@ test("écrire les définitions d'une grille, puis l'exporter", async ({ page }) 
       (response.request().postData() ?? "").includes("notes"),
   );
   await page.reload();
-  await expect(page.getByLabel("Notes")).toHaveValue("Idée : thème musique");
+  await expect(page.getByLabel("Brouillon · notes personnelles")).toHaveValue("Idée : thème musique");
 
   const workFile = page.waitForEvent("download");
   await printStep.click();
@@ -231,7 +230,7 @@ test("une grande grille se voit en entier, quelle que soit la fenêtre", async (
   await page.getByLabel("Email").fill(`grande_${Date.now()}@test.com`);
   await page.getByLabel("Mot de passe").fill("TestPassword123");
   await page.getByRole("button", { name: "Créer un compte" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 
   // Session en cookies (ADR 0015) : la requête du test les partage avec la page, et recopie le jeton CSRF
   const csrf = (await page.context().cookies()).find((cookie) => cookie.name === "csrf_access_token")!.value;

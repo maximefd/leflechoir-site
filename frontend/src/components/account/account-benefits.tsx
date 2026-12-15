@@ -1,98 +1,60 @@
 "use client";
 
-import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
-import { withNext } from "@/lib/next-path";
+import { AuthLink } from "@/components/auth/auth-link";
+import { AVANTAGES_COMPTE } from "@/content/compte";
 
-const WITHOUT_ACCOUNT = ["générer des grilles", "chercher un mot par motif", "imprimer une grille et sa solution"];
-
-/** Ce que le compte ajoute, en général (accueil). */
-const WITH_ACCOUNT = [
-  "conserver tes grilles et les retrouver",
-  "retoucher les mots d'une grille",
-  "écrire tes propres définitions sur le site",
-  "créer tes dictionnaires personnels",
-];
-
-/** Sur chaque page, ce que le compte y change : on ne met pas en avant les mêmes choses partout. */
+/** Sur Chercher un mot, ce que le compte y change : les mots de ses dictionnaires d'abord. */
 const FOCUS = {
   search: {
     title: "Avec un compte gratuit, tes mots d'abord",
     items: [
-      "les mots de tes dictionnaires personnels apparaissent en premier dans les résultats, marqués « Personnel »",
-      "des dictionnaires par thème : prénoms, lieux, mots de famille…",
-      "les mêmes mots peuvent être placés dans tes grilles à la génération",
-    ],
-  },
-  generation: {
-    title: "Avec un compte gratuit, ta grille va plus loin",
-    items: [
-      "conserver ta grille : elle t'attend après l'inscription",
-      "écrire tes propres définitions directement sur le site",
-      "modifier les mots de la grille",
+      "Les mots de tes dictionnaires apparaissent en premier dans les résultats, marqués « Personnel »",
+      "Des dictionnaires par thème : prénoms, lieux, mots de famille…",
+      "Les mêmes mots peuvent être placés dans tes grilles à la génération",
     ],
   },
 } as const;
 
-function Item({ children, strong = false }: { children: string; strong?: boolean }) {
-  return (
-    <li className="flex gap-2">
-      <Check aria-hidden className={`mt-0.5 h-4 w-4 shrink-0 ${strong ? "text-primary" : ""}`} />
-      {children}
-    </li>
-  );
-}
-
 /**
- * Ce que le compte gratuit apporte, montré seulement à qui n'est pas connecté. Sur l'accueil, la vue
- * d'ensemble (sans compte / avec) ; sur la recherche et la génération, ce que le compte change sur la page.
- * `next` : la page où revenir après l'inscription ou la connexion.
+ * Ce que le compte gratuit apporte, montré seulement à qui n'est pas connecté (charte B7 : carte sauge, coches
+ * rondes). Sans `page`, la liste commune (content/compte.ts) ; avec, ce que le compte change sur la page.
+ * Ses liens ramènent à la page courante, telle qu'elle est au moment du clic (AuthLink).
  */
 export function AccountBenefits({
-  next,
-  page = "home",
+  page,
   className = "",
 }: {
-  next: string;
-  page?: "home" | keyof typeof FOCUS;
+  page?: keyof typeof FOCUS;
   className?: string;
 }) {
   const { isAuthenticated, isLoading } = useAuth();
   if (isLoading || isAuthenticated) return null;
 
+  const title = page ? FOCUS[page].title : "Avec un compte gratuit, en plus";
+  const items = page ? FOCUS[page].items : AVANTAGES_COMPTE;
+
   return (
-    <aside aria-label="Ce que le compte apporte" className={`rounded-lg border bg-muted/40 p-4 text-sm ${className}`}>
-      {page === "home" ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <p className="font-medium">Sans compte</p>
-            <ul className="mt-2 space-y-1 text-muted-foreground">
-              {WITHOUT_ACCOUNT.map((item) => <Item key={item}>{item}</Item>)}
-            </ul>
-          </div>
-          <div>
-            <p className="font-medium">Avec un compte gratuit, en plus</p>
-            <ul className="mt-2 space-y-1">
-              {WITH_ACCOUNT.map((item) => <Item key={item} strong>{item}</Item>)}
-            </ul>
-          </div>
-        </div>
-      ) : (
-        <>
-          <p className="font-medium">{FOCUS[page].title}</p>
-          <ul className="mt-2 space-y-1">
-            {FOCUS[page].items.map((item) => <Item key={item} strong>{item}</Item>)}
-          </ul>
-        </>
-      )}
-      <div className="mt-4 flex flex-wrap gap-2">
+    <aside aria-label="Ce que le compte apporte" className={`rounded-[22px] bg-sauge p-6 ${className}`}>
+      <p className="text-[20px] font-bold">{title}</p>
+      <ul className="mt-3 space-y-2.5 text-[15px]">
+        {items.map((item) => (
+          <li key={item} className="flex gap-3">
+            <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-background" aria-hidden>
+              <Check className="size-3.5" />
+            </span>
+            {item}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex flex-wrap gap-2">
         <Button asChild size="sm">
-          <Link href={withNext("/register", next)}>Créer un compte gratuit</Link>
+          <AuthLink page="/register">Créer un compte gratuit</AuthLink>
         </Button>
         <Button asChild size="sm" variant="outline">
-          <Link href={withNext("/login", next)}>Se connecter</Link>
+          <AuthLink page="/login">Se connecter</AuthLink>
         </Button>
       </div>
     </aside>

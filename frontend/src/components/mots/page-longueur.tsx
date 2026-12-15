@@ -3,7 +3,7 @@ import Link from "next/link";
 import { linkClass } from "@/components/legal/section";
 import { OutilLongueur } from "@/components/mots/outil-longueur";
 import { PastillesCombinaisons } from "@/components/mots/pastilles-combinaisons";
-import { cadre, enTeteSection, lienOcre, serif, texteDoux } from "@/components/mots/style";
+import { cadre, enTeteSection, lienOcre, texteDoux } from "@/components/mots/style";
 import { faqJsonLd, questionsLongueur } from "@/content/mots/faq-longueur";
 import { pageLongueurDe } from "@/content/mots/longueurs";
 import { breadcrumbJsonLd, publicPage } from "@/lib/seo";
@@ -66,7 +66,7 @@ export function PageLongueur({ slug }: { slug: string; texte?: ReactNode }) {
         <Link href="/mots" className={linkClass}>Listes de mots</Link>
       </nav>
 
-      <h1 className={`text-3xl font-semibold md:text-4xl md:font-bold ${serif}`}>{h1}</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">{h1}</h1>
       <p className="mt-4 text-lg text-muted-foreground">{chapo}</p>
 
       <OutilLongueur longueur={longueur} finales={combinaisons ? undefined : finales} raccourcis={raccourcis} />

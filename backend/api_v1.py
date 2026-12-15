@@ -39,6 +39,7 @@ from werkzeug.exceptions import HTTPException
 import alerts
 import api_openapi
 import grid_file
+from breaks import annotate_breaks
 import usage
 from api_keys import authenticate
 from assistant_ranges import verified_assistant
@@ -585,6 +586,10 @@ def _read_file(data: grid_file.GridFileIn):
     grid, problems = grid_file.read(data)
     if problems:
         return None, refuse(400, "invalid_grid", details=problems)
+    # Les `breaks` d'un fichier validé sont gardés tels quels (une grille d'un autre moteur a les siens) ; à défaut,
+    # le lexique du site en donne, pour les grilles d'avant cette clé
+    trie = getattr(current_app, "dela_trie", None)
+    annotate_breaks([word for word in grid["words"] if not word.get("breaks")], trie, key="answer")
     return grid, None
 
 

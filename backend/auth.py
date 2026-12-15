@@ -141,12 +141,22 @@ def refresh():
     return response, 200
 
 
+def _allowed_origins() -> set[str]:
+    """Les origines du site (`CORS_ORIGINS`), sans barre finale."""
+    return {origin.strip().rstrip("/") for origin in current_app.config["CORS_ORIGINS"].split(",") if origin.strip()}
+
+
 @auth_bp.route('/logout', methods=['POST'])
 def logout():
     """Ferme la session : révoque ses jetons, et efface les cookies.
 
-    Réussit toujours, même avec des jetons expirés ou déjà révoqués : on doit pouvoir se déconnecter.
+    Réussit toujours, même avec des jetons expirés ou déjà révoqués : on doit pouvoir se déconnecter. Seule exception :
+    une demande venue d'un autre site (en-tête `Origin` étranger), qui déconnecterait le visiteur à son insu (tests de la
+    recette, 15/12/2026). Le navigateur envoie toujours `Origin` avec un POST d'un autre site.
     """
+    origin = request.headers.get("Origin")
+    if origin and origin.rstrip("/") not in _allowed_origins():
+        return jsonify({"error": "Déconnexion refusée : la demande vient d'un autre site.", "reason": "foreign_origin"}), 403
     try:
         verify_jwt_in_request(refresh=True, optional=True)
         refresh_data = get_jwt()

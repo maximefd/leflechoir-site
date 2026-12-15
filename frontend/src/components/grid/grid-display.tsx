@@ -1,10 +1,4 @@
-"use client";
-
-import { useState } from "react";
-import { Toggle } from "@/components/ui/toggle";
-import { GridSvg, type Clue, type GridVariant } from "@/components/grid/grid-svg";
-import { SuggestWord } from "@/components/suggestions/suggest-word";
-import { SensMention, SensTexte, useSensDesMots, useShowSens } from "@/components/sens/sens-des-mots";
+import type { Clue } from "@/components/grid/grid-svg";
 
 export type Cell = { x: number; y: number; char: string; is_black: boolean };
 
@@ -21,6 +15,8 @@ export type PlacedWord = {
   complete?: boolean;
   /** Connu du lexique ou d'un dictionnaire de l'auteur ; `null` tant que le mot est inachevé. */
   in_lexicon?: boolean | null;
+  /** Séparateurs d'une expression (« POMME DE TERRE ») : l'indice k (1 à longueur-1) tombe entre les lettres k-1 et k. */
+  breaks?: number[];
 };
 
 /**
@@ -33,6 +29,8 @@ export type Mystery = {
   cells: { x: number; y: number }[];
   /** Numéros dont la case a perdu sa lettre, faute d'autre case pour eux (éditeur seulement). */
   broken?: number[];
+  /** La définition du mot mystère, écrite par l'auteur (120 caractères au plus) ; absente quand il n'y en a pas. */
+  clue?: string | null;
 };
 
 export type GridData = {
@@ -50,122 +48,6 @@ export type GridData = {
   /** D'où vient la forme de la grille (#210) : une mise en page du catalogue, ou dessinée sur mesure. */
   geometry?: "catalogue" | "sur_mesure";
   mystery?: Mystery | null;
+  /** Le genre de la grille (ADR 0039) : absent = mots fléchés, toutes les grilles d'avant. */
+  type?: "arrowword" | "crossword";
 };
-
-const SOURCES: Record<string, { label: string; cell: string; badge: string }> = {
-  must: { label: "Obligatoire", cell: "bg-primary/20", badge: "bg-primary/15 text-primary" },
-  wish: { label: "Souhaité", cell: "bg-emerald-500/20", badge: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
-  common: { label: "Lexique", cell: "", badge: "bg-muted text-muted-foreground" },
-};
-
-/**
- * `unplaced` : les mots souhaités restés sans place. Ils se lisent **après** ce que la grille contient,
- * discrètement, avec les mots de la grille : l'écran montre d'abord ce qui a réussi.
- */
-export function GridDisplay({ gridData, unplaced = [] }: { gridData: GridData; unplaced?: string[] }) {
-  const [variant, setVariant] = useState<GridVariant>("solution");
-  // Le sens des mots (ADR 0028) : affiché d'office, sous chaque mot, une seule mention de la licence
-  const [showSens, setShowSens] = useShowSens();
-  const sens = useSensDesMots(gridData.words.map((word) => word.text), showSens);
-
-  // Une case peut appartenir à deux mots : la provenance la plus « voulue » l'emporte à l'affichage
-  const priority = ["common", "wish", "must"];
-  const origin: Record<string, string> = {};
-  for (const word of gridData.words) {
-    for (let i = 0; i < word.text.length; i += 1) {
-      const key = `${word.x + (word.direction === "across" ? i : 0)}-${word.y + (word.direction === "down" ? i : 0)}`;
-      const current = origin[key];
-      if (!current || priority.indexOf(word.source) > priority.indexOf(current)) {
-        origin[key] = word.source;
-      }
-    }
-  }
-
-  const bySource = (source: string) => gridData.words.filter((word) => word.source === source);
-  const mine = gridData.words.filter((word) => word.source === "must" || word.source === "wish");
-
-  return (
-    <div className="w-full space-y-6">
-      <div className="flex flex-col items-center">
-        {/* Mise en page et seed n'intéressent que celui qui règle le moteur : au survol, pas en titre */}
-        <p
-          className="mb-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-muted-foreground"
-          title={`Mise en page ${gridData.layout} · seed ${gridData.seed ?? "—"}`}
-        >
-          <span>
-            {gridData.width} × {gridData.height} · {gridData.words.length} mots
-            {mine.length > 0 && ` · dont ${mine.length} des vôtres`}
-            {gridData.mystery && ` · mot mystère : ${gridData.mystery.word}`}
-          </span>
-        </p>
-
-        {/* La grille vierge est celle qu'on imprime ; la solution, celle qu'on relit */}
-        <div className="mb-3 flex gap-1 rounded-md border p-1">
-          <Toggle size="sm" pressed={variant === "solution"} onPressedChange={() => setVariant("solution")}>
-            Solution
-          </Toggle>
-          <Toggle size="sm" pressed={variant === "vierge"} onPressedChange={() => setVariant("vierge")}>
-            Grille vierge
-          </Toggle>
-        </div>
-
-        {/* La grille se voit en entier : une grande mise en page ne doit pas obliger à défiler */}
-        <div className="flex w-full max-w-2xl justify-center">
-          <GridSvg
-            grid={gridData}
-            variant={variant}
-            cellSources={origin}
-            // Largeur d'abord : un SVG en `w-auto` n'a pas de largeur propre, et Safari peut le réduire à rien
-            className="h-auto max-h-[80vh] w-full"
-          />
-        </div>
-      </div>
-
-      {/*
-        La provenance des mots : c'est ce que l'auteur vient vérifier après avoir imposé des mots.
-        Repliée : sans mot imposé, ce n'est qu'une longue liste, et la relecture se fait ensuite, mot
-        par mot, dans l'éditeur.
-      */}
-      <details className="rounded-md border p-3" open={mine.length > 0 || unplaced.length > 0}>
-        <summary className="cursor-pointer text-sm font-medium">Les mots de la grille</summary>
-        <label className="mt-3 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={showSens} onChange={(event) => setShowSens(event.target.checked)}
-                 className="h-4 w-4 accent-primary" />
-          Afficher le sens des mots
-        </label>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
-          {["must", "wish", "common"].map((source) => {
-            const words = bySource(source);
-            if (words.length === 0) return null;
-            return (
-              <div key={source}>
-                <p className={`mb-2 inline-block rounded-full px-2 py-1 text-xs font-semibold ${SOURCES[source].badge}`}>
-                  {SOURCES[source].label} · {words.length}
-                </p>
-                <ul className="space-y-2 font-mono text-sm">
-                  {words.map((word) => (
-                    <li key={`${word.text}-${word.x}-${word.y}`}>
-                      <div className="flex items-center justify-between gap-1">
-                        {word.text}
-                        {source === "common" && <SuggestWord word={word.text} kind="remove" source="grid" />}
-                      </div>
-                      {showSens && <SensTexte word={word.text} sens={sens[word.text.toUpperCase()]} className="font-sans" />}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
-        {showSens && Object.keys(sens).length > 0 && <SensMention className="mt-4 border-t pt-3" />}
-        {unplaced.length > 0 && (
-          <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">
-            Sans place dans cette grille :{" "}
-            <span className="font-mono">{unplaced.join(", ")}</span>. Une autre génération ou un format
-            plus grand leur en laissera peut-être une.
-          </p>
-        )}
-      </details>
-    </div>
-  );
-}

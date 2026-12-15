@@ -20,10 +20,12 @@ const FIXED_PATHS = [
   "/search",
   "/grid",
   "/creer-des-mots-fleches",
+  "/creer-des-mots-croises",
   "/jouer",
   "/articles",
   "/mots",
   "/a-propos",
+  "/quoi-de-neuf",
   "/mots-fleches-ia",
   "/developpeurs",
   "/contact",
@@ -158,8 +160,8 @@ export function articleJsonLd(article: Article, words: number) {
         dateModified: article.updated ?? article.published,
         wordCount: words,
         isAccessibleForFree: true,
-        // Comme le guide : l'auteur ne publie pas son identité (docs/RGPD.md) ; à revoir s'il signe d'un nom
-        author: { "@type": "Organization", name: site.name, url: site.url },
+        // L'auteur signe de son prénom depuis le 14/12/2026 (« Maxime du Fléchoir »), sans nom de famille
+        author: { "@type": "Person", name: `${site.authorFirstName} ${site.nameAfterDe}`, url: `${site.url}/a-propos` },
         publisher: { "@type": "Organization", name: site.name, url: site.url },
       },
       {

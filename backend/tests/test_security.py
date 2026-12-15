@@ -48,6 +48,26 @@ def test_unknown_route_returns_french_json_404(client):
     assert response.get_json() == {"error": "Ressource introuvable.", "reason": "not_found"}
 
 
+def test_an_identifier_beyond_postgres_integers_is_not_found(client):
+    # Au-delà de 2^31 - 1, PostgreSQL refusait la requête : une erreur 500, qui déclenchait l'alerte (recette, 15/12/2026)
+    headers = auth_headers(client)
+
+    response = send(client, "get", "/api/grids/99999999999999999999", headers=headers)
+
+    assert response.status_code == 404
+    assert response.get_json()["reason"] == "not_found"
+
+
+def test_logout_from_another_site_is_refused(client):
+    refused = client.post("/api/auth/logout", headers={"Origin": "https://ailleurs.example"})
+    accepted = client.post("/api/auth/logout", headers={"Origin": client.application.config["CORS_ORIGINS"].split(",")[0]})
+
+    assert (refused.status_code, refused.get_json()["reason"]) == (403, "foreign_origin")
+    assert accepted.status_code == 200
+    # Sans Origin (curl, tests) : la déconnexion réussit toujours
+    assert client.post("/api/auth/logout").status_code == 200
+
+
 def test_wrong_method_returns_json_405_with_allow_header(client):
     response = client.put("/api/status")
 
@@ -345,3 +365,18 @@ def test_account_deletion_attempts_are_rate_limited():
                     for _ in range(3)]
 
     assert statuses == [403, 403, 429]
+
+
+def test_draft_suggestions_have_their_own_lower_limit():
+    """Audit sécurité du 15/12/2026 : les suggestions d'un brouillon, ouvertes à tous et coûteuses, ne partagent pas le
+    plafond large d'une lettre posée."""
+    app = make_app(RATELIMIT_ENABLED=True, RATELIMIT_DRAFTS="5 per minute", RATELIMIT_DRAFT_SUGGESTIONS="2 per minute")
+    client = app.test_client()
+    grid = {"width": 4, "height": 4, "layout": "manuel",
+            "cells": [{"x": x, "y": y, "char": "", "is_black": False} for y in range(4) for x in range(4)]}
+    body = {"grid": grid, "x": 0, "y": 0, "direction": "across"}
+
+    statuses = [send(client, "post", "/api/drafts/suggestions", body).status_code for _ in range(3)]
+    assert statuses[2] == 429 and 429 not in statuses[:2]
+    # Une lettre posée a toujours son propre plafond
+    assert send(client, "post", "/api/drafts/edit", {"grid": grid}).status_code != 429

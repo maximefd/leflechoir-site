@@ -15,47 +15,63 @@ const signUp = async (page: import("@playwright/test").Page) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Mot de passe").fill("TestPassword123");
   await page.getByRole("button", { name: "Créer un compte" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 };
 
 test("un compte neuf, un dictionnaire, un mot, puis plus rien", async ({ page }) => {
   await signUp(page);
   await page.goto("/dictionaries");
 
-  // L'API donne un « Dictionnaire par défaut » à tout compte neuf, et en recrée un dès que la liste est vide
-  await expect(page.getByRole("combobox", { name: "Dictionnaire actif" })).toContainText("Dictionnaire par défaut");
+  // La page vide explique avant de demander (maquette S-Dictionnaires) : exemple, trois étapes, trois idées
+  await expect(page.getByRole("heading", { name: "En trois étapes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trois idées de sujets" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Créer un dictionnaire" }).click();
-  await page.getByLabel("Nom").fill("Musique");
-  await page.getByRole("button", { name: "Créer le dictionnaire" }).click();
+  // Le premier dictionnaire prend la place du « Dictionnaire par défaut » vide que l'API donne à tout compte neuf
+  await page.getByRole("button", { name: "Ton premier dictionnaire" }).click();
+  await page.getByLabel("Son nom").fill("Musique");
+  await page.getByRole("button", { name: "Créer", exact: true }).click();
+  await expect(page).toHaveURL(/\/dictionaries\?id=\d+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Musique");
+  await expect(page.getByRole("heading", { name: "Ton premier mot" })).toBeVisible();
 
-  await expect(page.getByRole("combobox", { name: "Dictionnaire actif" })).toContainText("Musique");
-
-  // Un mot et sa définition : la définition doit se voir dans la liste, pas seulement à la saisie
-  await page.getByLabel("Nouveau mot").fill("TEMPO");
-  await page.getByLabel("Définition (optionnel)").fill("Il donne la cadence");
+  await page.getByLabel("Le mot").fill("TEMPO");
+  await page.getByLabel("Sa définition").fill("Il donne la cadence");
   await page.getByRole("button", { name: "Ajouter le mot" }).click();
-
-  // exact : la notification « Le mot "TEMPO" a été ajouté » contient aussi le mot
-  await expect(page.getByText("TEMPO", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1 mot" })).toBeVisible();
   await expect(page.getByText("Il donne la cadence")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Générer une grille avec ces mots/ })).toHaveAttribute("href", /\/grid\?dictionnaire=\d+$/);
 
-  // Suppression du mot : le bouton n'apparaît qu'au survol ou au focus, et porte un nom
-  await page.getByRole("button", { name: "Supprimer TEMPO" }).click();
-  await expect(page.getByText(/Ce dictionnaire est vide/)).toBeVisible();
+  // Le lien coche ce dictionnaire dans Générer, même quand une grille précédente est gardée sur l'appareil
+  const dico = page.url();
+  await page.goto("/grid");
+  await expect(page.getByRole("button", { name: "Utiliser le dictionnaire Musique" })).toHaveAttribute("aria-pressed", "false");
+  await page.goto(dico);
+  await page.getByRole("link", { name: /Générer une grille avec ces mots/ }).click();
+  await expect(page).toHaveURL(/\/grid$/);
+  await expect(page.getByRole("button", { name: "Utiliser le dictionnaire Musique" })).toHaveAttribute("aria-pressed", "true");
+  await page.goto(dico);
 
-  // Suppression du dictionnaire : confirmation nommée, puis retour au dictionnaire restant
+  // La carte de la liste compte le mot et le montre
+  await page.getByRole("link", { name: "Mes dictionnaires" }).click();
+  await expect(page.getByRole("link", { name: /Musique.*1 mot.*TEMPO/ })).toBeVisible();
+  await page.getByRole("link", { name: /Musique/ }).click();
+
+  await page.getByRole("button", { name: "Retirer TEMPO" }).click();
+  await expect(page.getByRole("heading", { name: "Pas encore de mot" })).toBeVisible();
+
   await page.getByRole("button", { name: "Supprimer ce dictionnaire" }).click();
   await expect(page.getByText(/Supprimer « Musique » \?/)).toBeVisible();
   await page.getByRole("button", { name: "Supprimer définitivement" }).click();
 
-  // L'actif supprimé, un autre doit prendre le relais : sinon la recherche perd les mots personnels
-  await expect(page.getByRole("combobox", { name: "Dictionnaire actif" })).toContainText("Dictionnaire par défaut");
+  // Retour à la liste : l'API en recrée un vide, la page redevient celle du premier passage
+  await expect(page).toHaveURL(/\/dictionaries$/);
+  await expect(page.getByRole("heading", { name: "Trois idées de sujets" })).toBeVisible();
 });
 
 test("les dictionnaires demandent un compte, sans faire croire qu'ils sont vides", async ({ page }) => {
   await page.goto("/dictionaries");
 
-  await expect(page.getByText("Un compte est nécessaire ici")).toBeVisible();
+  await expect(page.getByText(/Les dictionnaires demandent un compte gratuit/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Créer un compte" })).toBeVisible();
+  await expect(page.getByText("Générer une grille et chercher un mot marchent sans compte.")).toBeVisible();
 });

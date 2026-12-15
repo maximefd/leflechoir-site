@@ -27,25 +27,28 @@
 }
 
 /*
- * L'écriture du joueur dans les grilles à jouer (ADR 0026) : Architects Daughter, des capitales
- * imprimées à la main, pour un remplissage « au crayon ». Nom d'un seul tenant, comme Archivo :
- * le convertisseur PDF ne retrouve pas une famille en deux mots.
- * Un seul fichier graisse 400, déclaré aussi en 700 : le texte des lettres demande du gras, et
- * le navigateur n'a pas à le dessiner lui-même — le gras synthétique bave.
+ * L'écriture du joueur dans les grilles à jouer (charte B7, 10/12/2026) : Patrick Hand, en gris uni. Nom d'un seul
+ * tenant, comme Archivo Narrow : le convertisseur PDF ne retrouve pas une famille en deux mots. Un seul fichier,
+ * déclaré aussi en 700 : le navigateur n'a pas à dessiner un gras synthétique, qui bave.
  */
 @font-face {
-  font-family: "ArchitectsDaughter";
+  font-family: "PatrickHand";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 700;
   font-display: swap;
-  src: url("/fonts/architects-daughter.ttf") format("truetype");
+  src: url("/fonts/patrick-hand.ttf") format("truetype");
 }
+
+/*
+ * Le texte du site (charte B7) : Archivo, de 400 à 800, en un seul fichier variable réduit aux lettres latines.
+ * Servie par le site lui-même, comme les autres polices : aucun appel à un service extérieur.
+ */
 @font-face {
-  font-family: "ArchitectsDaughter";
+  font-family: "Archivo";
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400 800;
   font-display: swap;
-  src: url("/fonts/architects-daughter.ttf") format("truetype");
+  src: url("/fonts/archivo.woff2") format("woff2");
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -53,8 +56,18 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-grille: "ArchivoNarrow", "Archivo", sans-serif;
+  --font-main: "PatrickHand", cursive;
+  --color-encre: var(--encre);
+  --color-jaune: var(--jaune);
+  --color-jaune-vif: var(--jaune-vif);
+  --color-sauge: var(--sauge);
+  --color-case-def: var(--case-def);
+  --color-graphite: var(--graphite);
+  --color-attenue: var(--attenue);
+  --color-trait: var(--trait);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -91,38 +104,51 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  /* La charte B7 (validée le 10/12/2026, canevas « Charte ») : le blanc et la sobriété, le jaune pour ce qui
+     compte, le vert sauge pour les bandes et les cartes. Sur le jaune, le texte est toujours l'encre. */
+  --fond: #ffffff;
+  --encre: #17150f;
+  --jaune: #ffe14a;
+  --jaune-vif: #ffc929;
+  --sauge: #e6eee2;
+  --case-def: #ecebe6;
+  --graphite: #4d4d4d;
+  --attenue: #555046;
+  --trait: #d3dbcd;
+
+  /* Coins doux (cartes, champs) ; les grilles, elles, restent à angles droits */
+  --radius: 0.875rem;
+  --background: var(--fond);
+  --foreground: var(--encre);
+  --card: var(--sauge);
+  --card-foreground: var(--encre);
+  --popover: var(--fond);
+  --popover-foreground: var(--encre);
+  --primary: var(--encre);
+  --primary-foreground: var(--fond);
+  --secondary: var(--sauge);
+  --secondary-foreground: var(--encre);
+  --muted: var(--sauge);
+  --muted-foreground: var(--attenue);
+  --accent: var(--sauge);
+  --accent-foreground: var(--encre);
+  --destructive: #b42318;
+  --border: var(--trait);
+  --input: var(--trait);
+  --ring: var(--jaune-vif);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --sidebar: var(--fond);
+  --sidebar-foreground: var(--encre);
+  --sidebar-primary: var(--encre);
+  --sidebar-primary-foreground: var(--fond);
+  --sidebar-accent: var(--sauge);
+  --sidebar-accent-foreground: var(--encre);
+  --sidebar-border: var(--trait);
+  --sidebar-ring: var(--jaune-vif);
 }
 
 .dark {
@@ -165,7 +191,25 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-size: 1.0625rem;
+    line-height: 1.5;
   }
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+  }
+  /* Le focus au clavier : un anneau jaune vif de 3 px, partout */
+  :focus-visible {
+    outline: 3px solid var(--jaune-vif);
+    outline-offset: 2px;
+  }
+  a:hover {
+    text-decoration-color: var(--jaune-vif);
+  }
+}
+
+/* L'onglet actif : le filet garde son épaisseur, premier quart en jaune vif, le reste en jaune */
+.onglet-actif {
+  background: linear-gradient(90deg, var(--jaune-vif) 0 25%, var(--jaune) 25% 100%) left bottom / 100% 6px no-repeat;
 }
 
 /* Génération en cours (components/grid/generating-animation.tsx) : les lettres de la grille fantôme
@@ -181,4 +225,67 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-remplissage { animation: none; opacity: 1; }
+}
+
+/* La languette « un mot à l'auteur » (components/humain/languette.tsx) : elle glisse du bord droit en s'ouvrant
+   comme en se refermant, vite et sans rebond */
+@keyframes languette-entree {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes languette-sortie {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(24px); }
+}
+.languette-entree { animation: languette-entree 220ms ease-out both; }
+.languette-sortie { animation: languette-sortie 180ms ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .languette-entree, .languette-sortie { animation: none; }
+}
+
+/* Les réglettes de Générer (charte B7) : un filet, un rond jaune cerclé d'encre */
+.reglette {
+  appearance: none;
+  height: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+.reglette::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-trait);
+}
+.reglette::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-trait);
+}
+.reglette::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-encre);
+  background: var(--color-jaune);
+}
+.reglette::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-encre);
+  background: var(--color-jaune);
+}
+
+/* Une touche du clavier, dans les aides (charte B7) */
+.kbd {
+  display: inline-block;
+  border: 1.5px solid var(--color-trait);
+  border-radius: 6px;
+  padding: 0 6px;
+  font-family: inherit;
+  font-size: 0.875em;
+  font-weight: 600;
+  color: var(--color-encre);
+  background: var(--color-background, #fff);
 }

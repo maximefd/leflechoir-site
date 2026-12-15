@@ -41,7 +41,7 @@ async function registerAccount(page: Page, prefix: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Mot de passe").fill(PASSWORD);
   await page.getByRole("button", { name: "Créer un compte" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
   return email;
 }
 
@@ -76,6 +76,7 @@ test("le lien reçu à l'inscription confirme l'adresse", async ({ page }) => {
 
 test("un mot de passe oublié se change par le lien reçu, une seule fois", async ({ page }) => {
   const email = await registerAccount(page, "oubli");
+  await page.getByTestId("menu-compte").click();
   await page.getByTestId("logout-button").click();
 
   await page.goto("/login");
@@ -102,5 +103,5 @@ test("un mot de passe oublié se change par le lien reçu, une seule fois", asyn
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Mot de passe").fill("NouveauSecret42");
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 });

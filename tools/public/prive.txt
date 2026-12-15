@@ -83,3 +83,4 @@ docs/adr/0036-pages-de-mots-hors-des-moteurs.md
 # Un autre projet sur le serveur (ADR 0037) : sans rapport avec le site public, et le détail du durcissement
 docs/adr/0037-pas-de-cadeaux-sur-le-vps.md
 docs/PAS-DE-CADEAUX-VPS.md
+docs/adr/0040-separations-des-expressions.md

@@ -12,6 +12,7 @@ jour où ces langues viendront). Une API sert une seule langue, celle de son sit
 démarrage (`app.py`), et chaque fonction en accepte une autre en paramètre.
 """
 
+import re
 import unicodedata
 
 # Ligatures que la décomposition Unicode ne sépare pas, et la capitale ẞ (« ß ».upper() donne déjà « SS »)
@@ -68,3 +69,39 @@ def normalize_phrase(text, lang: str | None = None) -> str:
     if not isinstance(text, str):
         return ""
     return " ".join(word for word in (normalize_word(part, lang) for part in text.split()) if word)
+
+
+_SEPARATEURS = re.compile(r"[\s\-‐‑–—]+")
+
+
+def word_breaks(display, lang: str | None = None) -> tuple[int, ...]:
+    """Les coupures d'une forme écrite : où une espace ou un tiret sépare deux mots, en lettres normalisées.
+
+    « pomme de terre » → (5, 7), « arc-en-ciel » → (3, 5), « à l'aise » → (1,) : l'apostrophe ne coupe pas
+    (« aujourd'hui » → ()). Chaque segment est normalisé à part : jamais d'indice dans le texte brut.
+    Un indice k veut dire : un séparateur entre la lettre k-1 et la lettre k du mot normalisé.
+    """
+    if not isinstance(display, str):
+        return ()
+    breaks = []
+    total = 0
+    for part in _SEPARATEURS.split(display):
+        size = len(normalize_word(part, lang))
+        if size:
+            total += size
+            breaks.append(total)
+    return tuple(breaks[:-1])
+
+
+def common_breaks(forms, lang: str | None = None) -> tuple[int, ...]:
+    """Les coupures communes à toutes les formes écrites d'un même mot normalisé (intersection).
+
+    « à bout » et « about » donnent ABOUT sans coupure ; « abri anti-atomique » et « abri antiatomique », (4,).
+    """
+    common = None
+    for form in forms:
+        breaks = set(word_breaks(form, lang))
+        common = breaks if common is None else common & breaks
+        if not common:
+            return ()
+    return tuple(sorted(common or ()))

@@ -32,6 +32,11 @@ lines.push('/admin', '  X-Robots-Tag: noindex, nofollow');
 writeFileSync(join(OUT, '_headers'), `${lines.join('\n')}\n`);
 console.log(`out/_headers : ${headers.length} en-têtes de sécurité`);
 
+// Les adresses qui ont changé : une redirection permanente, que les moteurs suivent (Outils s'est fondu dans Créer,
+// grande mise à jour de décembre 2026)
+writeFileSync(join(OUT, '_redirects'), '/outils /creer 301\n/outils/ /creer 301\n');
+console.log('out/_redirects : /outils → /creer');
+
 // 2. CSP de chaque page
 /** @param {string} dir @returns {string[]} */
 function htmlFiles(dir) {

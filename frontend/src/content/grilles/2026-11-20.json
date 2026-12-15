@@ -825,7 +825,10 @@
           "source": "common",
           "text": "BEBOP",
           "x": 0,
-          "y": 3
+          "y": 3,
+          "breaks": [
+            2
+          ]
         },
         {
           "direction": "down",

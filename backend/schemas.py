@@ -149,7 +149,8 @@ class ReportRequest(ApiModel):
 
 class ContactRequest(ApiModel):
     """Un message du formulaire de contact (Phase 8, #131) : un motif, un texte, une adresse de réponse facultative."""
-    reason: Literal["suggestion", "problem", "data"]
+    # « mot » : un petit mot à l'auteur, laissé par la languette (lot 6, maquettes B7)
+    reason: Literal["suggestion", "problem", "data", "mot"]
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=2000)]
     email: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=254)] = ""
     # L'identifiant de la requête qui a échoué (en-tête X-Request-ID), joint par « Signaler ce problème »
@@ -279,6 +280,8 @@ class MysteryPayload(ApiModel):
     word: Annotated[str, StringConstraints(min_length=3, max_length=40, pattern=MYSTERY_WORD_PATTERN)]
     seed: Annotated[int, Field(ge=0, le=MAX_SEED)] | None = None
     cells: Annotated[list[MysteryCell], Field(min_length=3, max_length=20)]
+    # Sa définition, facultative (écrite par l'auteur)
+    clue: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
 
 
 class GridPayload(ApiModel):
@@ -306,9 +309,13 @@ class BlankGridRequest(ApiModel):
     layout: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{1,2}x\d{1,2}-\d{3}$")] | None = None
     width: Annotated[int, Field(ge=4, le=20)] | None = None
     height: Annotated[int, Field(ge=4, le=20)] | None = None
+    # Mots fléchés (défaut) ou mots croisés : ces derniers n'ont pas de layout, seulement une taille libre
+    type: Literal["arrowword", "crossword"] = "arrowword"
 
     @model_validator(mode="after")
     def one_source(self):
+        if self.type == "crossword" and self.layout is not None:
+            raise ValueError("les mots croisés se créent à la taille voulue, sans mise en page du catalogue")
         if (self.layout is None) == (self.width is None or self.height is None):
             raise ValueError("donne soit un layout, soit une largeur et une hauteur")
         return self
@@ -339,6 +346,13 @@ DefinitionKey = Annotated[str, StringConstraints(strip_whitespace=True, pattern=
 DefinitionText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 
 
+class MysteryMove(ApiModel):
+    """Le numéro `number` du mot mystère passe sur la case (x, y), qui doit porter la même lettre."""
+    number: Annotated[int, Field(ge=1, le=40)]
+    x: Annotated[int, Field(ge=0, le=19)]
+    y: Annotated[int, Field(ge=0, le=19)]
+
+
 class GridCellEdit(ApiModel):
     """Une lettre posée à la main. Le reste de la grille s'en déduit ([ADR 0012])."""
     x: Annotated[int, Field(ge=0, le=19)]
@@ -355,16 +369,21 @@ class GridBlockEdit(ApiModel):
     is_black: StrictBool
 
 
-class GridUpdateRequest(ApiModel):
-    """Renommer une grille conservée, écrire ses définitions, ses notes, ou corriger ses lettres."""
-    name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100, pattern=DICTIONARY_NAME_PATTERN)
-    ] | None = None
-    # Envoyées en bloc : l'écran connaît toujours l'état complet de la grille qu'il affiche
-    definitions: Annotated[dict[DefinitionKey, DefinitionText], Field(max_length=200)] | None = None
-    # Bloc-notes libre : ce que l'auteur garde à côté de la grille
-    notes: Annotated[str, StringConstraints(max_length=5000)] | None = None
-    archived: StrictBool | None = None
+# Le nom, les définitions et le bloc-notes d'une grille : les mêmes bornes pour une grille conservée et un brouillon
+GridName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100, pattern=DICTIONARY_NAME_PATTERN)
+]
+# Envoyées en bloc : l'écran connaît toujours l'état complet de la grille qu'il affiche
+GridDefinitions = Annotated[dict[DefinitionKey, DefinitionText], Field(max_length=200)]
+# Bloc-notes libre : ce que l'auteur garde à côté de la grille
+GridNotes = Annotated[str, StringConstraints(max_length=5000)]
+
+
+class GridEditFields(ApiModel):
+    """Ce qui change les cases d'une grille : lettres, cases définitions, mot mystère.
+
+    Commun à une grille conservée (`PATCH /api/grids/<id>`) et à un brouillon (`POST /api/drafts/edit`).
+    """
     # Lettres corrigées à la main : seules les cases changées sont envoyées
     cells: Annotated[list[GridCellEdit], Field(max_length=400)] | None = None
     # Cases définitions déplacées : appliquées avant les lettres de la même requête
@@ -376,6 +395,18 @@ class GridUpdateRequest(ApiModel):
     # cases au même mot ; sans elle, c'est la seed de la grille
     mystery_word: MysteryInput | None = None
     mystery_seed: Annotated[int, Field(ge=0, le=MAX_SEED)] | None = None
+    # Définition du mot mystère (un indice pour le deviner) : `None` n'y touche pas, la chaîne vide la retire
+    mystery_clue: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+    # Choisir soi-même la case d'un numéro, parmi celles qui portent sa lettre (éditeur, étape 3)
+    mystery_move: MysteryMove | None = None
+
+
+class GridUpdateRequest(GridEditFields):
+    """Renommer une grille conservée, écrire ses définitions, ses notes, ou corriger ses lettres."""
+    name: GridName | None = None
+    definitions: GridDefinitions | None = None
+    notes: GridNotes | None = None
+    archived: StrictBool | None = None
 
 
 class SlotRef(ApiModel):
@@ -387,6 +418,8 @@ class SlotRef(ApiModel):
     keep_letters: StrictBool = True
     # Proposer des mots plus courts que l'emplacement, suivis d'une case définition (roadmap 5B)
     shorter: StrictBool = False
+    # Joindre le sens (Wiktionnaire, ADR 0028) de chaque mot proposé ; absent par défaut, la réponse ne change pas
+    with_sens: StrictBool = False
 
 
 class DifficultyRequest(ApiModel):
@@ -427,10 +460,13 @@ FIELD_LABELS = {
     "wish_words": "mots souhaités",
     "frequency_mode": "tri par fréquence",
     "geometry": "type de grille",
+    "type": "type de grille",
     "wish_dictionary_ids": "dictionnaires thématiques",
     "mystery": "mot mystère",
     "mystery_word": "mot mystère",
     "mystery_seed": "cases du mot mystère",
+    "mystery_move": "case d'un numéro du mot mystère",
+    "mystery_clue": "définition du mot mystère",
 }
 
 
@@ -469,6 +505,10 @@ def _error_message(error: dict) -> str:
         return f"« {field} » doit être un texte."
     if kind in ("model_type", "model_attributes_type", "dict_type"):
         return f"« {field} » doit être un objet."
+    if kind == "value_error" and not error.get("loc") and context.get("error"):
+        # Règle portant sur le corps entier (validateur de modèle) : son message, écrit en français, dit tout
+        texte = str(context["error"])
+        return texte[:1].upper() + texte[1:] + "."
     return f"« {field} » n'est pas valide."
 
 
@@ -489,3 +529,62 @@ def parse_body(model: type[T]) -> T:
             for err in errors
         ]
         raise RequestValidationError(details[0]["message"], details) from None
+
+
+# --- Brouillons : une grille faite à la main, gardée dans le navigateur (ADR 0038) ---
+
+class DraftCell(ApiModel):
+    """Une case d'un brouillon : une lettre majuscule sans accent, ou rien ; jamais de lettre sur une case définition."""
+    x: Annotated[int, Field(ge=0, le=19)]
+    y: Annotated[int, Field(ge=0, le=19)]
+    char: Annotated[str, StringConstraints(pattern=r"^[A-Z]?$")] = ""
+    is_black: StrictBool = False
+
+
+class DraftGrid(ApiModel):
+    """La grille d'un brouillon, telle que le navigateur la garde : ses cases seulement.
+
+    Les mots, les flèches et le taux de remplissage se recalculent ici à chaque appel ([ADR 0012]) : on ne croit
+    pas ceux du navigateur. 20 × 20 cases au plus, chaque case une fois, aucune hors de la grille.
+    """
+    width: Annotated[int, Field(ge=2, le=20)]
+    height: Annotated[int, Field(ge=2, le=20)]
+    # « manuel » (grille vide), un layout du catalogue (« 13x16-003 ») ou « sur-mesure » (une grille que le moteur a
+    # dessinée, ouverte dans l'éditeur depuis Générer : recette du 15/12/2026)
+    layout: Annotated[str, StringConstraints(strip_whitespace=True,
+                                             pattern=r"^(manuel|sur-mesure|\d{1,2}x\d{1,2}-\d{3})$")]
+    cells: Annotated[list[DraftCell], Field(max_length=400)]
+    mystery: MysteryPayload | None = None
+    # Mots fléchés (défaut) ou mots croisés (ADR 0039) : ce que `/api/drafts/blank` a donné
+    type: Literal["arrowword", "crossword"] = "arrowword"
+
+    @model_validator(mode="after")
+    def every_cell_once(self):
+        positions = {(cell.x, cell.y) for cell in self.cells}
+        if len(self.cells) != self.width * self.height or len(positions) != len(self.cells) or any(
+                x >= self.width or y >= self.height for x, y in positions):
+            raise ValueError("les cases ne correspondent pas à la taille de la grille")
+        if any(cell.is_black and cell.char for cell in self.cells):
+            raise ValueError("une case définition ne porte pas de lettre")
+        if self.type == "crossword" and self.mystery is not None:
+            raise ValueError("pas de mot mystère dans une grille de mots croisés")
+        return self
+
+
+class DraftEditRequest(GridEditFields):
+    """Modifier un brouillon : la grille telle que le navigateur la garde, et la modification à lui appliquer."""
+    grid: DraftGrid
+
+
+class DraftSuggestionsRequest(SlotRef):
+    """Les mots qui entrent dans un emplacement d'un brouillon : la grille, et l'emplacement (mêmes options)."""
+    grid: DraftGrid
+
+
+class DraftImportRequest(ApiModel):
+    """Ranger un brouillon dans « Mes grilles », une fois le compte créé : la grille, son nom, ses définitions, ses
+    notes. Sans nom, la route en compose un, comme pour une grille vide."""
+    grid: DraftGrid
+    name: GridName | None = None
+    definitions: GridDefinitions = Field(default_factory=dict)
+    notes: GridNotes = ""

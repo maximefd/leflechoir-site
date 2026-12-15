@@ -25,12 +25,13 @@ test("la définition d'un mot du dictionnaire est proposée dans l'éditeur", as
   await page.getByLabel("Email").fill(`defs_${Date.now()}@test.com`);
   await page.getByLabel("Mot de passe").fill("TestPassword123");
   await page.getByRole("button", { name: "Créer un compte" }).click();
-  await expect(page.getByTestId("logout-button")).toBeVisible();
+  await expect(page.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
 
   // Le mot et sa définition, rangés dans le dictionnaire
   await page.goto("/dictionaries");
-  await page.getByLabel("Nouveau mot").fill("rire");
-  await page.getByLabel("Définition (optionnel)").fill("Se moquer gaiement");
+  await page.getByRole("button", { name: "Créer « Les prénoms de la famille »" }).click();
+  await page.getByLabel("Le mot").fill("rire");
+  await page.getByLabel("Sa définition").fill("Se moquer gaiement");
   await page.getByRole("button", { name: "Ajouter le mot" }).click();
   await expect(page.getByText("Se moquer gaiement")).toBeVisible();
 
@@ -43,13 +44,13 @@ test("la définition d'un mot du dictionnaire est proposée dans l'éditeur", as
   await page.getByRole("button", { name: "Première ligne et première colonne" }).click();
   await ecrire(page, 0, 1, "SALE");
   await ecrire(page, 0, 3, "RIRE");
-  await page.getByRole("button", { name: "Les mots me conviennent : écrire les définitions" }).click();
+  await page.getByRole("button", { name: "Passer aux définitions" }).click();
 
   // La définition est proposée sous le champ, pas écrite d'office
   await page.locator("li").filter({ hasText: /^RIRE/ }).getByRole("button").click();
   const champ = page.getByRole("textbox", { name: "Définition de RIRE" });
   await expect(champ).toHaveValue("");
-  await expect(page.getByText("Dans ton dictionnaire « Dictionnaire par défaut » :")).toBeVisible();
+  await expect(page.getByText("Dans ton dictionnaire « Les prénoms de la famille » :")).toBeVisible();
   const saved = page.waitForResponse(
     (r) => r.request().method() === "PATCH" && (r.request().postData() ?? "").includes("Se moquer gaiement"),
   );

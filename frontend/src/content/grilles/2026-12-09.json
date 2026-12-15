@@ -751,7 +751,10 @@
           "source": "common",
           "text": "BALLTRAP",
           "x": 2,
-          "y": 1
+          "y": 1,
+          "breaks": [
+            4
+          ]
         },
         {
           "direction": "down",

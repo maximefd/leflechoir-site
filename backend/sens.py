@@ -80,6 +80,19 @@ def lookup_for_app(words) -> dict[str, dict] | None:
     return lookup(words, sens_path(current_app.config), current_app.config["SITE_LANG"])
 
 
+def attach_sens(response: dict) -> dict:
+    """Ajoute à une réponse de suggestions (`words`) le sens de ses mots, avec l'attribution de la licence.
+
+    Opt-in (`with_sens`) : l'appelant ne l'invoque que si le client le demande. Les mots sans sens sont absents de
+    `sens` ; sans fichier des sens, les suggestions restent valides : `sens` est vide et `sens_available` est faux.
+    """
+    found = lookup_for_app(response.get("words", []))
+    response["sens"] = found or {}
+    response["sens_available"] = found is not None
+    response.update({"source": SOURCE, "licence": LICENCE, "licence_url": LICENCE_URL})
+    return response
+
+
 @sens_bp.post("")
 def senses():
     payload = parse_body(SensRequest)

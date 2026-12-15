@@ -244,13 +244,14 @@ test("avec un compte, les réussites du navigateur le rejoignent et se retrouven
   await telephone.getByLabel("Email").fill(email);
   await telephone.getByLabel("Mot de passe").fill("TestPassword123");
   await telephone.getByRole("button", { name: /Se connecter/ }).click();
-  await expect(telephone.getByTestId("logout-button")).toBeVisible();
+  await expect(telephone.getByTestId("menu-compte")).toHaveAttribute("data-connecte", "oui");
   await telephone.goto("/jouer");
   const calendrier = telephone.getByRole("region", { name: "Les grilles parues" });
   await expect(calendrier.getByTestId("progression")).toContainText("2 grilles réussies, dont les 2 dernières d’affilée");
   await expect(calendrier.locator(`a[href="/jouer/${avant}"]`)).toHaveAttribute("data-reussie", "true");
 
   // Déconnecté, le navigateur les oublie : elles restent avec le compte
+  await telephone.getByTestId("menu-compte").click();
   await telephone.getByTestId("logout-button").click();
   await telephone.goto("/jouer");
   await expect(telephone.getByTestId("progression")).toContainText("Chaque grille réussie se coche ici.");
@@ -272,4 +273,21 @@ test("dans les résultats de recherche, une grille datée donne envie : « gratu
   expect(description).not.toContain(mot);
   expect(description).toContain("Gratuit, sans inscription");
   expect(description.replace(/&#x27;/g, "'").length).toBeLessThanOrEqual(160);
+});
+
+test("la grille à jouer se voit en entier, quelle que soit la fenêtre", async ({ page }) => {
+  // Les grilles sont petites pour tenir dans l'écran : une fois la grille à l'écran, son bas ne passe jamais sous la
+  // fenêtre, sur ordinateur comme sur une fenêtre basse
+  const passee = DATES.find((date) => date <= aujourdhui()) ?? DATES.at(-1)!;
+  for (const fenetre of [{ width: 1280, height: 720 }, { width: 1100, height: 560 }, { width: 1600, height: 900 }]) {
+    await page.setViewportSize(fenetre);
+    await page.goto(`/jouer/${passee}`);
+    const grille = page.locator("svg[role='img']").first();
+    await grille.scrollIntoViewIfNeeded();
+    const boite = await grille.boundingBox();
+    expect(boite, `grille absente en ${fenetre.width}×${fenetre.height}`).not.toBeNull();
+    expect(boite!.height, `la grille est plus haute que la fenêtre en ${fenetre.width}×${fenetre.height}`).toBeLessThanOrEqual(
+      fenetre.height - 78,
+    );
+  }
 });

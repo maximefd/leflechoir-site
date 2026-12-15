@@ -4,7 +4,7 @@ import { linkClass } from "@/components/legal/section";
 import { ListeCombinaison } from "@/components/mots/liste-combinaison";
 import { OutilLongueur } from "@/components/mots/outil-longueur";
 import { PastillesCombinaisons } from "@/components/mots/pastilles-combinaisons";
-import { cadre, enTeteSection, lienOcre, serif, texteDoux } from "@/components/mots/style";
+import { cadre, enTeteSection, lienOcre, texteDoux } from "@/components/mots/style";
 import { motsDeCombinaison } from "@/content/mots";
 import {
   cheminCombinaison,
@@ -93,7 +93,7 @@ export function PageCombinaison({ listeSlug, slug }: { listeSlug: string; slug: 
         <Link href={`/mots/${listeSlug}`} className={linkClass}>{page.title}</Link>
       </nav>
 
-      <h1 className={`text-3xl font-semibold md:text-4xl md:font-bold ${serif}`}>{titre}</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">{titre}</h1>
       <div className="mt-4 space-y-3 text-lg leading-relaxed text-muted-foreground">
         {introduction.map((paragraphe) => (
           <p key={paragraphe}>{paragraphe}</p>

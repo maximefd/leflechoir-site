@@ -8,12 +8,14 @@ import { Button } from "@/components/ui/button";
 import { GridPlayer } from "@/components/grid/grid-player";
 import { linkClass } from "@/components/legal/section";
 import { apiFetch, hasSession } from "@/lib/api-client";
-import { decodeGrid, fragmentParams, GRILLE_LINK_KEY, missingClues, savedGridOf, specOf, type GridFile } from "@/lib/grille-api";
+import { decodeGrid, fragmentParams, GridLinkError, GRILLE_LINK_KEY, missingClues, savedGridOf, specOf, type GridFile } from "@/lib/grille-api";
 import { withNext } from "@/lib/next-path";
 
 const KEY = GRILLE_LINK_KEY;
 
 const LANGUES: Record<string, string> = { fr: "français", de: "allemand", en: "anglais" };
+
+const NAVIGATEUR_ANCIEN = "Ton navigateur est trop ancien pour ouvrir ce lien. Mets-le à jour, ou ouvre le lien dans un autre navigateur.";
 
 type State = { status: "loading" } | { status: "empty" } | { status: "error"; message: string }
   | { status: "ready"; grid: GridFile; play: boolean };
@@ -51,7 +53,12 @@ export function GrillePartagee() {
     }
     decodeGrid(data)
       .then((grid) => setState({ status: "ready", grid, play: params.get("mode") === "jouer" }))
-      .catch(() => setState({ status: "error", message: "Ce lien est abîmé ou incomplet : la grille ne se lit pas." }));
+      .catch((error: unknown) => setState({
+        status: "error",
+        message: error instanceof GridLinkError
+          ? "Ce lien est abîmé ou incomplet : la grille ne se lit pas."
+          : NAVIGATEUR_ANCIEN,
+      }));
   }, []);
 
   if (state.status === "loading") {
@@ -61,16 +68,20 @@ export function GrillePartagee() {
     return (
       <div className="space-y-3" data-testid="grille-absente">
         <p>{state.status === "error" ? state.message : "Ce lien ne contient pas de grille."}</p>
-        <p className="text-muted-foreground">
-          Demande à l&apos;assistant de te redonner le lien en entier, ou{" "}
-          <Link href="/grid" className={linkClass}>crée ta propre grille</Link>.
-        </p>
+        {!(state.status === "error" && state.message === NAVIGATEUR_ANCIEN) && (
+          <p className="text-muted-foreground">
+            Demande à l&apos;assistant de te redonner le lien en entier, ou{" "}
+            <Link href="/grid" className={linkClass}>crée ta propre grille</Link>.
+          </p>
+        )}
       </div>
     );
   }
 
   const { grid } = state;
   const missing = missingClues(grid);
+  // Partagée depuis l'éditeur (lot 5) : chaque mot vient de l'auteur, sans IA ni moteur (audit sécurité du 15/12/2026)
+  const faiteALaMain = grid.words.length > 0 && grid.words.every((word) => word.source === "auteur");
   const foreign = grid.lang !== "fr" ? LANGUES[grid.lang] ?? grid.lang : null;
 
   const save = async () => {
@@ -143,8 +154,9 @@ export function GrillePartagee() {
       {/* Le texte vient de qui a créé la grille, et la grille ne nous parvient pas (avis juridique du 09/11/2026) :
           on le dit, et on dit à qui s'adresser */}
       <p className="text-xs text-muted-foreground" data-testid="grille-tiers">
-        Cette grille et ses définitions ont été écrites par {grid.author ? grid.author.slice(0, 60) : "son auteur"}, avec
-        l&apos;aide d&apos;une IA et de notre moteur. Elle voyage entière dans son lien, que ton navigateur ne nous
+        Cette grille et ses définitions ont été écrites par{" "}
+        {grid.author ? grid.author.slice(0, 60) : "la personne qui te l'a envoyée"}
+        {faiteALaMain ? ", pas par nous." : ", avec l'aide d'une IA et de notre moteur."} Elle voyage entière dans son lien, que ton navigateur ne nous
         envoie pas : nous ne la recevons pas et ne pouvons pas la retirer. Si elle te paraît illicite, adresse-toi à la
         personne qui te l&apos;a envoyée.
       </p>

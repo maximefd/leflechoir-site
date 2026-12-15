@@ -85,7 +85,7 @@ Il n'y a **pas de déploiement en ligne** pour l'instant : tout tourne en local 
 | GET / DELETE | `/api/grids/<id>` | ✅ | Relire une grille conservée (cases, flèches, définitions) / la supprimer |
 | PATCH | `/api/grids/<id>` | ✅ | Définitions, notes, archivage, renommage — et **lettres corrigées à la main** (`cells`), qui font recalculer les mots ([ADR 0012](adr/0012-grille-modifiable.md)) ; mot mystère (`mystery_word`, vide pour le retirer ; `mystery_seed` pour d'autres cases ; 422 `mystery_letters_missing`) |
 | POST | `/api/grids/geometry` | ✅ | Une géométrie de style magazine tirée au hasard (`{width, height}` de 5 à 20, `seed` facultatif) → `{rows}` au format du catalogue ; `reason` `geometry_unavailable` (422) si le moteur n'en dessine pas à cette taille. Le tutoriel de la grille à la main la pose comme une modification annulable (#221) |
-| POST | `/api/grids/<id>/suggestions` | ✅ | Les mots qui entrent à un emplacement **sans casser ses croisements** |
+| POST | `/api/grids/<id>/suggestions` | ✅ | Les mots qui entrent à un emplacement **sans casser ses croisements** ; `with_sens: true` joint le sens Wiktionnaire des mots proposés (`sens`, `sens_available`, attribution comme `/api/sens`) |
 | GET / POST | `/api/articles/<slug>/force` | — | Force moyenne et nombre d'avis de la grille d'un article / noter sa force `{force: 1..6}` (201 ; `invalid_force`, `unknown_article` ; RATELIMIT_FORCE) |
 | POST | `/api/contact` | — | Un message pour l'auteur : `{reason: suggestion\|problem\|data, message, email?, request_id?}` ; 201 ; 5 par heure |
 | POST | `/api/audience` | — | La balise d'audience : `{kind: view\|pdf, path, referrer, lang, visible_ms}` ; 204, sans cookie ; la session n'est jamais lue |

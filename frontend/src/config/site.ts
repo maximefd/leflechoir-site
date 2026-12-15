@@ -25,6 +25,8 @@ export type SiteConfig = {
   connectorUrl: string;
   /** L'API ouverte (ADR 0032), sans barre finale : une adresse internationale, la langue en paramètre */
   apiUrl: string;
+  /** Le prénom qui signe le merci de la languette « un mot à l'auteur » (choix de l'auteur du 10/12/2026) */
+  authorFirstName: string;
 };
 
 export const SITES = {
@@ -42,6 +44,7 @@ export const SITES = {
     securityEmail: "securite@leflechoir.fr",
     connectorUrl: "https://mcp.leflechoir.fr/mcp",
     apiUrl: "https://api.leflechoir.fr",
+    authorFirstName: "Maxime",
   },
 } satisfies Record<string, SiteConfig>;
 

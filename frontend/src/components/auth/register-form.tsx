@@ -10,6 +10,7 @@ import { useSharedEmail } from "@/hooks/use-shared-email";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PROMESSE_COMPTE } from "@/content/compte";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { AuthChoice } from "@/components/auth/fournisseurs";
 
@@ -51,13 +52,11 @@ export function RegisterForm() {
   };
 
   return (
-    <main className="flex items-center justify-center py-16 md:py-24">
-      <Card className="w-full max-w-sm">
+    <main className="flex items-center justify-center px-4 py-16 md:py-24">
+      <Card className="w-full max-w-md px-2 py-8">
         <CardHeader>
-          <CardTitle className="text-2xl" data-testid="register-title">Créer un compte</CardTitle>
-          <CardDescription>
-            Crée ton compte pour sauvegarder tes dictionnaires personnels.
-          </CardDescription>
+          <CardTitle role="heading" aria-level={1} className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]" data-testid="register-title">Créer un compte</CardTitle>
+          <CardDescription className="text-[15px] text-attenue">{PROMESSE_COMPTE}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <AuthChoice next={next}>

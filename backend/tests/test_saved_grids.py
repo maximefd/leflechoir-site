@@ -1,6 +1,7 @@
 """Grilles conservées (#24) : sauvegarde, relecture, suppression, et cloisonnement des comptes."""
 
 import importlib.util
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -363,6 +364,74 @@ def test_suggestions_fill_the_holes_by_default(grid_app, client):
     assert remplace["pattern"].count("?") >= garde["pattern"].count("?")
 
 
+def _sens_for(test_app, tmp_path, monkeypatch, words):
+    """Un fichier des sens où chaque mot donné a un sens, sauf le dernier."""
+    path = tmp_path / "sens.sqlite"
+    with sqlite3.connect(path) as db:
+        db.executescript("CREATE TABLE sens (lang TEXT, lemme_norm TEXT, cle TEXT, lemme TEXT, rang INTEGER, texte TEXT);"
+                         "CREATE TABLE formes (lang TEXT, norm TEXT, lemme_norm TEXT, cle TEXT);")
+        for mot in words[:-1]:
+            db.execute("INSERT INTO sens VALUES ('fr', ?, '', ?, 1, ?)", (mot, mot.lower(), f"Sens de {mot}."))
+            db.execute("INSERT INTO formes VALUES ('fr', ?, ?, '')", (mot, mot))
+    monkeypatch.setitem(test_app.config, "SENS_PATH", str(path))
+
+
+def test_suggestions_carry_their_sens_only_on_request(grid_app, client, test_app, tmp_path, monkeypatch):
+    headers = auth_headers(client)
+    grid_id = save(client, headers).get_json()["id"]
+    url = f"/api/grids/{grid_id}/suggestions"
+    slot = {"x": 0, "y": 1, "direction": "across", "keep_letters": False}
+    defaut = send(client, "post", url, slot, headers).get_json()
+    assert "sens" not in defaut and "sens_available" not in defaut and "licence" not in defaut
+    assert len(defaut["words"]) >= 2
+    _sens_for(test_app, tmp_path, monkeypatch, defaut["words"])
+
+    assert send(client, "post", url, slot, headers).get_json() == defaut
+
+    avec = send(client, "post", url, {**slot, "with_sens": True}, headers).get_json()
+    assert avec["words"] == defaut["words"]
+    assert avec["sens_available"] is True
+    assert set(avec["sens"]) == set(defaut["words"][:-1])
+    premier = defaut["words"][0]
+    assert avec["sens"][premier]["textes"] == [f"Sens de {premier}."]
+    assert avec["sens"][premier]["licence"] == "CC BY-SA 4.0"
+    assert avec["licence"] == "CC BY-SA 4.0" and avec["source"] == "Wiktionnaire" and avec["licence_url"]
+
+
+def test_suggestions_survive_a_missing_sens_file(grid_app, client, test_app, tmp_path, monkeypatch):
+    monkeypatch.setitem(test_app.config, "SENS_PATH", str(tmp_path / "absent.sqlite"))
+    headers = auth_headers(client)
+    grid_id = save(client, headers).get_json()["id"]
+
+    response = send(client, "post", f"/api/grids/{grid_id}/suggestions",
+                    {"x": 0, "y": 1, "direction": "across", "keep_letters": False, "with_sens": True},
+                    headers)
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["words"] and body["sens"] == {} and body["sens_available"] is False
+
+
+def test_shorter_suggestions_carry_their_sens(grid_app, client, test_app, tmp_path, monkeypatch):
+    headers = auth_headers(client)
+    grid_id = save(client, headers).get_json()["id"]
+    # Le mot plus court laisse libre la dernière case : elle ne doit pas porter de lettre
+    send(client, "patch", f"/api/grids/{grid_id}", {"cells": [{"x": 2, "y": 1, "char": ""}]}, headers)
+    url = f"/api/grids/{grid_id}/suggestions"
+    corps = {"x": 0, "y": 1, "direction": "across", "keep_letters": False, "shorter": True}
+    defaut = send(client, "post", url, corps, headers).get_json()
+    assert "sens" not in defaut
+    assert len(defaut["words"]) >= 2
+    mots = defaut["words"]
+    _sens_for(test_app, tmp_path, monkeypatch, mots + ["ZZ"])
+
+    avec = send(client, "post", url, {**corps, "with_sens": True}, headers).get_json()
+
+    assert avec["shorter"] is True and avec["words"] == defaut["words"]
+    assert avec["sens_available"] is True and set(avec["sens"]) == set(mots)
+    assert all(len(mot) < 3 for mot in mots)
+
+
 def test_the_list_carries_the_shape_of_each_grid(grid_app, client):
     """Une miniature vaut mieux qu'une ligne de texte quand on a cent grilles : on envoie la forme."""
     headers = auth_headers(client)
@@ -636,6 +705,101 @@ def test_another_account_cannot_touch_the_mystery_word(grid_app, client):
     assert client.get(f"/api/grids/{grid_id}", headers=owner).get_json()["grid"]["mystery"]["word"] == "SEL"
 
 
+def patch_grid(client, headers, grid_id, body):
+    return send(client, "patch", f"/api/grids/{grid_id}", body, headers)
+
+
+def test_a_mystery_clue_is_set_changed_and_removed(grid_app, client):
+    headers = auth_headers(client)
+    grid_id = save(client, headers, **two_s_grid()).get_json()["id"]
+    patch_grid(client, headers, grid_id, {"mystery_word": "SEL"})
+
+    posed = patch_grid(client, headers, grid_id, {"mystery_clue": "  Il assaisonne  "})
+    assert posed.status_code == 200
+    assert posed.get_json()["grid"]["mystery"]["clue"] == "Il assaisonne"
+    stored = client.get(f"/api/grids/{grid_id}", headers=headers).get_json()["grid"]["mystery"]
+    assert stored["clue"] == "Il assaisonne" and stored["word"] == "SEL"
+
+    changed = patch_grid(client, headers, grid_id, {"mystery_clue": "Se met sur la table"}).get_json()
+    assert changed["grid"]["mystery"]["clue"] == "Se met sur la table"
+
+    # `None` (champ absent) n'y touche pas ; la chaîne vide la retire, la clé disparaît
+    assert patch_grid(client, headers, grid_id, {"notes": "x"}).status_code == 200
+    kept = client.get(f"/api/grids/{grid_id}", headers=headers).get_json()["grid"]["mystery"]
+    assert kept["clue"] == "Se met sur la table"
+    removed = patch_grid(client, headers, grid_id, {"mystery_clue": ""}).get_json()["grid"]["mystery"]
+    assert "clue" not in removed and removed["word"] == "SEL"
+
+
+def test_a_mystery_clue_needs_a_mystery_word_and_stays_within_120_characters(grid_app, client):
+    headers = auth_headers(client)
+    grid_id = save(client, headers, **two_s_grid()).get_json()["id"]
+
+    refused = patch_grid(client, headers, grid_id, {"mystery_clue": "Un indice"})
+    assert refused.status_code == 400
+    assert refused.get_json()["reason"] == "mystery_clue_without_word"
+    assert client.get(f"/api/grids/{grid_id}", headers=headers).get_json()["grid"]["mystery"] is None
+    # Une définition vide sans mot n'est pas une erreur : il n'y a rien à retirer
+    assert patch_grid(client, headers, grid_id, {"mystery_clue": ""}).status_code == 200
+
+    # Le mot et sa définition dans la même requête : la définition s'applique après le mot
+    both = patch_grid(client, headers, grid_id, {"mystery_word": "SEL", "mystery_clue": "Il pique les yeux"})
+    assert both.get_json()["grid"]["mystery"]["clue"] == "Il pique les yeux"
+
+    assert patch_grid(client, headers, grid_id, {"mystery_clue": "x" * 120}).status_code == 200
+    too_long = patch_grid(client, headers, grid_id, {"mystery_clue": "x" * 121})
+    assert too_long.status_code == 400
+    assert "définition du mot mystère" in too_long.get_json()["error"]
+
+
+def test_the_mystery_clue_survives_other_cells_a_letter_fix_and_a_new_word(grid_app, client):
+    headers = auth_headers(client)
+    grid_id = save(client, headers, **two_s_grid()).get_json()["id"]
+    patch_grid(client, headers, grid_id, {"mystery_word": "SEL", "mystery_clue": "Il assaisonne"})
+
+    other_cells = patch_grid(client, headers, grid_id, {"mystery_word": "SEL", "mystery_seed": 7}).get_json()["grid"]
+    assert other_cells["mystery"]["clue"] == "Il assaisonne" and other_cells["mystery"]["seed"] == 7
+
+    # Un S corrigé : son numéro change de case, la définition reste
+    s = other_cells["mystery"]["cells"][0]
+    fixed = patch_grid(client, headers, grid_id, {"cells": [{**s, "char": "T"}]}).get_json()["grid"]
+    assert fixed["mystery"]["cells"][0] != s
+    assert fixed["mystery"]["clue"] == "Il assaisonne"
+
+    new_word = patch_grid(client, headers, grid_id, {"mystery_word": "Les"}).get_json()["grid"]
+    assert new_word["mystery"]["word"] == "LES" and new_word["mystery"]["clue"] == "Il assaisonne"
+
+
+def test_removing_the_mystery_word_removes_its_clue(grid_app, client):
+    headers = auth_headers(client)
+    grid_id = save(client, headers, mystery={**SEL, "clue": "Il assaisonne"}).get_json()["id"]
+    assert client.get(f"/api/grids/{grid_id}", headers=headers).get_json()["grid"]["mystery"]["clue"] == "Il assaisonne"
+
+    assert patch_grid(client, headers, grid_id, {"mystery_word": ""}).status_code == 200
+    assert patch_grid(client, headers, grid_id, {"mystery_word": "SEL"}).get_json()["grid"]["mystery"].get(
+        "clue") is None
+
+
+def test_a_saved_grid_keeps_the_clue_sent_with_its_mystery_word(client):
+    headers = auth_headers(client)
+    created = save(client, headers, mystery={**SEL, "clue": "  Il assaisonne "})
+    assert created.status_code == 201
+    stored = client.get(f"/api/grids/{created.get_json()['id']}", headers=headers).get_json()["grid"]["mystery"]
+    assert stored["clue"] == "Il assaisonne"
+    assert save(client, headers, mystery={**SEL, "clue": "x" * 121}).status_code == 400
+    blank = save(client, headers, mystery={**SEL, "clue": "   "})
+    assert "clue" not in client.get(f"/api/grids/{blank.get_json()['id']}",
+                                    headers=headers).get_json()["grid"]["mystery"]
+
+
+def test_another_account_cannot_set_the_mystery_clue(grid_app, client):
+    owner = auth_headers(client)
+    intruder = auth_headers(client)
+    grid_id = save(client, owner, mystery=SEL).get_json()["id"]
+    assert patch_grid(client, intruder, grid_id, {"mystery_clue": "Piraté"}).status_code == 404
+    assert "clue" not in client.get(f"/api/grids/{grid_id}", headers=owner).get_json()["grid"]["mystery"]
+
+
 def test_the_migration_adds_an_empty_mystery_column_to_existing_grids():
     """Additive (ADR 0010) : les grilles déjà conservées n'ont pas de mot mystère, et l'ancien code insère encore."""
     spec = importlib.util.spec_from_file_location("migration_0015", MYSTERY_MIGRATION)
@@ -669,3 +833,102 @@ def test_the_mystery_word_of_the_editor_is_validated(grid_app, client, body, rea
 
     assert response.status_code == 400
     assert response.get_json().get("reason") == reason
+
+
+# --- Mots croisés à la main ---
+
+def blank_crossword(client, headers, **extra):
+    return send(client, "post", "/api/grids/blank", {"type": "crossword", "width": 5, "height": 4, **extra}, headers)
+
+
+def test_a_crossword_can_be_created_from_a_size(grid_app, client):
+    headers = auth_headers(client)
+
+    response = blank_crossword(client, headers)
+
+    assert response.status_code == 201, response.get_json()
+    summary = response.get_json()
+    assert summary["type"] == "crossword" and summary["name"].startswith("5×4 mots croisés du ")
+    full = client.get(f"/api/grids/{summary['id']}", headers=headers).get_json()["grid"]
+    assert full["type"] == "crossword" and full["layout"] == "manuel"
+    assert full["layout_warnings"] == []
+
+
+def test_a_crossword_refuses_a_catalogue_layout(grid_app, client):
+    response = send(client, "post", "/api/grids/blank", {"type": "crossword", "layout": "5x5-001"}, auth_headers(client))
+    assert response.status_code == 400
+    assert "mots croisés" in response.get_json()["error"]
+
+
+def test_an_unknown_grid_type_is_refused(grid_app, client):
+    assert blank_crossword(client, auth_headers(client), type="sudoku").status_code == 400
+
+
+def test_existing_and_new_blank_grids_are_arrowwords(grid_app, client):
+    headers = auth_headers(client)
+    old = save(client, headers).get_json()
+    blank = send(client, "post", "/api/grids/blank", {"width": 4, "height": 4}, headers).get_json()
+    for summary in (old, blank):
+        assert summary["type"] == "arrowword"
+        assert client.get(f"/api/grids/{summary['id']}", headers=headers).get_json()["grid"]["type"] == "arrowword"
+    assert {g["type"] for g in client.get("/api/grids", headers=headers).get_json()} == {"arrowword"}
+
+
+def test_a_crossword_reports_its_own_warnings(grid_app, client):
+    headers = auth_headers(client)
+    grid_id = blank_crossword(client, headers).get_json()["id"]
+    # Une colonne noire coupe la grille en deux, et isole (0,0) en la séparant de ses voisines
+    blocks = [{"x": 1, "y": y, "is_black": True} for y in range(4)]
+
+    preview = send(client, "patch", f"/api/grids/{grid_id}", {"blocks": blocks, "preview": True}, headers)
+    assert preview.status_code == 200, preview.get_json()
+    assert "grille_coupee" in {w["kind"] for w in preview.get_json()["layout_warnings"]}
+    # Un aperçu n'enregistre rien
+    assert client.get(f"/api/grids/{grid_id}", headers=headers).get_json()["grid"]["layout_warnings"] == []
+
+    saved = send(client, "patch", f"/api/grids/{grid_id}", {"blocks": blocks}, headers).get_json()["grid"]
+    kinds = {w["kind"] for w in saved["layout_warnings"]}
+    assert "grille_coupee" in kinds and "case_vide" not in kinds and "mot_sans_definition" not in kinds
+
+
+def test_a_crossword_refuses_a_mystery_word(grid_app, client):
+    headers = auth_headers(client)
+    grid_id = blank_crossword(client, headers).get_json()["id"]
+
+    response = send(client, "patch", f"/api/grids/{grid_id}", {"mystery_word": "ABC"}, headers)
+
+    assert response.status_code == 400
+    assert response.get_json()["reason"] == "crossword_no_mystery"
+
+
+def test_another_user_cannot_read_a_crossword(grid_app, client):
+    owner = auth_headers(client, "croises-a@example.com")
+    grid_id = blank_crossword(client, owner).get_json()["id"]
+    other = auth_headers(client, "croises-b@example.com")
+
+    assert client.get(f"/api/grids/{grid_id}", headers=other).status_code == 404
+    assert send(client, "patch", f"/api/grids/{grid_id}", {"name": "Volée"}, other).status_code == 404
+    assert grid_id not in [g["id"] for g in client.get("/api/grids", headers=other).get_json()]
+
+
+def test_a_mystery_number_moves_to_a_cell_with_the_same_letter(grid_app, client):
+    headers = auth_headers(client)
+    grid_id = save(client, headers, **two_s_grid()).get_json()["id"]
+    placed = patch_grid(client, headers, grid_id, {"mystery_word": "SEL"}).get_json()["grid"]["mystery"]
+    s_cell = placed["cells"][0]
+    other_s = {"x": 2, "y": 0} if (s_cell["x"], s_cell["y"]) == (0, 1) else {"x": 0, "y": 1}
+
+    response = patch_grid(client, headers, grid_id, {"mystery_move": {"number": 1, **other_s}})
+    assert response.status_code == 200, response.get_json()
+    moved = response.get_json()["grid"]
+    assert moved["mystery"]["cells"][0] == other_s
+    assert letters_under(moved) == "SEL" and moved["mystery"]["broken"] == []
+
+    # Une case sans la bonne lettre, ou déjà prise par un autre numéro : refusé, rien ne bouge
+    wrong = patch_grid(client, headers, grid_id, {"mystery_move": {"number": 1, "x": 1, "y": 0}})
+    assert wrong.status_code == 400 and wrong.get_json()["reason"] == "mystery_move_refused"
+    taken = patch_grid(client, headers, grid_id, {"mystery_move": {"number": 2, **moved["mystery"]["cells"][0]}})
+    assert taken.get_json()["reason"] == "mystery_move_refused"
+    unknown = patch_grid(client, headers, grid_id, {"mystery_move": {"number": 4, "x": 1, "y": 0}})
+    assert unknown.get_json()["reason"] == "mystery_move_unknown"
+    assert client.get(f"/api/grids/{grid_id}", headers=headers).get_json()["grid"]["mystery"]["cells"][0] == other_s

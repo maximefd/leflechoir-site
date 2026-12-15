@@ -1,23 +1,24 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * La navigation en rubriques (maquettes du 07/10/2026, retenues le 21/10/2026) : sur ordinateur, Accueil, Créer,
- * Jouer, Articles, Outils, et « Mes grilles » à droite ; sur téléphone, le logo, « Menu » et quatre pastilles.
+ * La navigation en rubriques (maquettes B7, validées le 10/12/2026) : sur ordinateur, Accueil, Créer, Jouer,
+ * Articles, puis « Créer une grille » et le menu du compte à droite ; sur téléphone, le logo, le menu du compte et
+ * trois rubriques. Les outils (chercher un mot, listes de mots) sont fondus dans Créer.
  * La rubrique de la page est marquée (`aria-current`).
  */
 test("ordinateur : la ligne des rubriques, et la rubrique de la page allumée", async ({ page }) => {
   await page.goto("/");
   const rubriques = page.getByRole("banner").getByRole("navigation", { name: "Rubriques" });
 
-  await expect(rubriques.getByRole("link")).toHaveText(["Accueil", "Créer", "Jouer", "Articles", "Outils", "Mes grilles"]);
+  await expect(rubriques.getByRole("link")).toHaveText(["Accueil", "Créer", "Jouer", "Articles"]);
   await expect(rubriques.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page");
 
   for (const [chemin, rubrique] of [
     ["/grid", "Créer"],
     ["/jouer", "Jouer"],
     ["/creer-des-mots-fleches", "Articles"],
-    ["/search", "Outils"],
-    ["/mots/cinq-lettres", "Outils"],
+    ["/search", "Créer"],
+    ["/mots/cinq-lettres", "Créer"],
   ] as const) {
     await page.goto(chemin);
     await expect(rubriques.locator('[aria-current="page"]'), chemin).toHaveText(rubrique);
@@ -48,19 +49,21 @@ test("la grille du jour s'appelle ainsi, plus « À toi de jouer »", async ({ p
 test.describe("téléphone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test("le logo, « Menu », et quatre pastilles qui tiennent sur la largeur", async ({ page }) => {
+  test("le logo, le menu du compte, et trois rubriques qui tiennent sur la largeur", async ({ page }) => {
     await page.goto("/search");
     const rubriques = page.getByRole("banner").getByRole("navigation", { name: "Rubriques" });
 
-    await expect(rubriques.getByRole("link")).toHaveText(["Créer", "Jouer", "Articles", "Outils"]);
-    await expect(rubriques.getByRole("link", { name: "Outils" })).toHaveAttribute("aria-current", "page");
+    await expect(rubriques.getByRole("link")).toHaveText(["Créer", "Jouer", "Articles"]);
+    await expect(rubriques.getByRole("link", { name: "Créer" })).toHaveAttribute("aria-current", "page");
     // Pas de défilement de côté : la page ne dépasse pas l'écran
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 
-    await page.getByRole("button", { name: "Menu" }).click();
-    const menu = page.getByRole("navigation", { name: "Menu" });
-    await expect(menu.getByRole("link", { name: "La grille du jour" })).toBeVisible();
-    await menu.getByRole("link", { name: "Listes de mots" }).click();
-    await expect(page).toHaveURL(/\/mots$/);
+    await page.getByTestId("menu-compte").click();
+    await expect(page.getByRole("menu").getByRole("menuitem", { name: /Se connecter/ })).toBeVisible();
+  });
+
+  test("l'accueil ne déborde pas de l'écran", async ({ page }) => {
+    await page.goto("/");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
 });

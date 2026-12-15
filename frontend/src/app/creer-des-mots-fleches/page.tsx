@@ -45,7 +45,7 @@ export default function GuidePage() {
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
-      <h1 className="text-3xl font-bold md:text-4xl">Comment créer des mots fléchés</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Comment créer des mots fléchés</h1>
       <p className="mt-4 text-lg text-muted-foreground">
         Créer une grille de mots fléchés, c’est enchaîner trois métiers : dessiner la grille, la remplir de mots qui se croisent partout, puis écrire les définitions. Voici ce que chacun demande, et la façon dont je m’y prends moi-même, sur une grille construite du début à la fin.
       </p>

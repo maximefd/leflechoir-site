@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Languette } from "@/components/humain/languette";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { GridPlayer, inWords } from "@/components/grid/grid-player";
@@ -79,7 +80,7 @@ export function JouerUneGrille({ data, children }: { data: GrilleJson; children?
   }
 
   return (
-    <main className="container mx-auto max-w-3xl p-4 md:p-8">
+    <main className="container mx-auto max-w-6xl p-4 md:p-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jouerJsonLd(data)) }} />
       <nav aria-label="Fil d’Ariane" className="mb-4 text-sm text-muted-foreground">
         <Link href="/" className={linkClass}>Accueil</Link>
@@ -87,11 +88,14 @@ export function JouerUneGrille({ data, children }: { data: GrilleJson; children?
         <Link href="/jouer" className={linkClass}>La grille du jour</Link>
       </nav>
 
-      <h1 className="text-3xl font-bold md:text-4xl">{titre}</h1>
-      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-        {data.force && <span className="rounded-full border px-2.5 py-0.5 font-medium text-foreground">Force {data.force} sur 4</span>}
-        <span>{width} × {height} cases, {data.response.grid.words.length} définitions</span>
-        {mystery && <span>mot mystère en {mystery.cells.length} lettres</span>}
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">{titre}</h1>
+      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[16px] text-attenue">
+        {data.force && <span className="rounded-full bg-sauge px-3 py-0.5 font-medium text-foreground">Force {data.force} sur 4</span>}
+        <span>
+          {width} × {height} cases · {data.response.grid.words.length} définitions
+          {mystery ? ` · mot mystère en ${mystery.cells.length} lettres` : ""}
+        </span>
+        <span>Une nouvelle grille chaque jour, gratuite.</span>
         {reussite && (
           <span className="rounded-full bg-primary px-2.5 py-0.5 font-medium text-primary-foreground" data-testid="deja-reussie">
             Réussie{reussite.ms != null ? `, en ${inWords(reussite.ms)}` : ""}
@@ -105,6 +109,24 @@ export function JouerUneGrille({ data, children }: { data: GrilleJson; children?
           spec={spec}
           title={titre}
           onSolved={reussie}
+          encore={
+            <div className="space-y-2">
+              <p className="text-[17px] font-bold">Encore une grille ?</p>
+              <p className="text-[15px] text-attenue">
+                {veille ? "Celle de la veille t’attend, et toutes les grilles parues sont là." : "Toutes les grilles parues sont là."}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {veille && (
+                  <Link href={`/jouer/${veille}`} className="inline-flex h-9 items-center rounded-full bg-encre px-4 text-sm font-semibold text-white hover:bg-encre/90">
+                    Jouer la grille du {court(veille)}
+                  </Link>
+                )}
+                <a href="#grilles-parues" className="inline-flex h-9 items-center rounded-full border-[1.5px] border-encre px-4 text-sm font-semibold hover:bg-white">
+                  Les grilles parues
+                </a>
+              </div>
+            </div>
+          }
           fin={notee && (
             <>
               {serie > 1 && (
@@ -134,6 +156,7 @@ export function JouerUneGrille({ data, children }: { data: GrilleJson; children?
       </p>
       {children}
       <CalendrierDesGrilles jusqua={data.date} selection={data.date} />
+      <Languette ecran="jouer" visible={notee} />
     </main>
   );
 }
