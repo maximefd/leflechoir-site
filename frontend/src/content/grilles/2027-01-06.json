@@ -1,0 +1,888 @@
+{
+  "date": "2027-01-06",
+  "request": {
+    "size": {
+      "width": 6,
+      "height": 9
+    },
+    "seed": 12,
+    "quality": "best",
+    "geometry": "sur_mesure",
+    "frequency_mode": "exact"
+  },
+  "response": {
+    "grid": {
+      "cells": [
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "char": "F",
+          "is_black": false,
+          "x": 1,
+          "y": 0
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 2,
+          "y": 0
+        },
+        {
+          "char": "J",
+          "is_black": false,
+          "x": 3,
+          "y": 0
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 4,
+          "y": 0
+        },
+        {
+          "char": "V",
+          "is_black": false,
+          "x": 5,
+          "y": 0
+        },
+        {
+          "char": "N",
+          "is_black": false,
+          "x": 0,
+          "y": 1
+        },
+        {
+          "char": "A",
+          "is_black": false,
+          "x": 1,
+          "y": 1
+        },
+        {
+          "char": "G",
+          "is_black": false,
+          "x": 2,
+          "y": 1
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 3,
+          "y": 1
+        },
+        {
+          "char": "A",
+          "is_black": false,
+          "x": 4,
+          "y": 1
+        },
+        {
+          "char": "I",
+          "is_black": false,
+          "x": 5,
+          "y": 1
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 2
+        },
+        {
+          "char": "C",
+          "is_black": false,
+          "x": 1,
+          "y": 2
+        },
+        {
+          "char": "O",
+          "is_black": false,
+          "x": 2,
+          "y": 2
+        },
+        {
+          "char": "U",
+          "is_black": false,
+          "x": 3,
+          "y": 2
+        },
+        {
+          "char": "D",
+          "is_black": false,
+          "x": 4,
+          "y": 2
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 5,
+          "y": 2
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 0,
+          "y": 3
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 1,
+          "y": 3
+        },
+        {
+          "char": "N",
+          "is_black": false,
+          "x": 2,
+          "y": 3
+        },
+        {
+          "char": "D",
+          "is_black": false,
+          "x": 3,
+          "y": 3
+        },
+        {
+          "char": "U",
+          "is_black": false,
+          "x": 4,
+          "y": 3
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 5,
+          "y": 3
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 4
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 1,
+          "y": 4
+        },
+        {
+          "char": "F",
+          "is_black": false,
+          "x": 2,
+          "y": 4
+        },
+        {
+          "char": "I",
+          "is_black": false,
+          "x": 3,
+          "y": 4
+        },
+        {
+          "char": "L",
+          "is_black": false,
+          "x": 4,
+          "y": 4
+        },
+        {
+          "char": "M",
+          "is_black": false,
+          "x": 5,
+          "y": 4
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 0,
+          "y": 5
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 1,
+          "y": 5
+        },
+        {
+          "char": "L",
+          "is_black": false,
+          "x": 2,
+          "y": 5
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 3,
+          "y": 5
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 4,
+          "y": 5
+        },
+        {
+          "char": "U",
+          "is_black": false,
+          "x": 5,
+          "y": 5
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 6
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 1,
+          "y": 6
+        },
+        {
+          "char": "A",
+          "is_black": false,
+          "x": 2,
+          "y": 6
+        },
+        {
+          "char": "C",
+          "is_black": false,
+          "x": 3,
+          "y": 6
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 4,
+          "y": 6
+        },
+        {
+          "char": "S",
+          "is_black": false,
+          "x": 5,
+          "y": 6
+        },
+        {
+          "char": "C",
+          "is_black": false,
+          "x": 0,
+          "y": 7
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 1,
+          "y": 7
+        },
+        {
+          "char": "I",
+          "is_black": false,
+          "x": 2,
+          "y": 7
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 3,
+          "y": 7
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 4,
+          "y": 7
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 5,
+          "y": 7
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 8
+        },
+        {
+          "char": "A",
+          "is_black": false,
+          "x": 1,
+          "y": 8
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 2,
+          "y": 8
+        },
+        {
+          "char": "H",
+          "is_black": false,
+          "x": 3,
+          "y": 8
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 4,
+          "y": 8
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 5,
+          "y": 8
+        }
+      ],
+      "clues": [
+        {
+          "arrow": "coudee_droite_bas",
+          "cell_x": 0,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "right",
+          "length": 4,
+          "slot_id": 0,
+          "text": "FACE",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "arrow": "coudee_droite_bas",
+          "cell_x": 2,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "right",
+          "length": 5,
+          "slot_id": 1,
+          "text": "JEUDI",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "arrow": "coudee_droite_bas",
+          "cell_x": 4,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "right",
+          "length": 3,
+          "slot_id": 2,
+          "text": "VIE",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 0,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 6,
+          "slot_id": 3,
+          "text": "NAGEAI",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 2,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 8,
+          "slot_id": 4,
+          "text": "GONFLAIT",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 4,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 8,
+          "slot_id": 5,
+          "text": "ADULTERE",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 0,
+          "cell_y": 2,
+          "direction": "across",
+          "exit": "right",
+          "length": 5,
+          "slot_id": 6,
+          "text": "COUDE",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 2,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 5,
+          "slot_id": 7,
+          "text": "TENDU",
+          "x": 0,
+          "y": 3
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 1,
+          "cell_y": 4,
+          "direction": "across",
+          "exit": "right",
+          "length": 4,
+          "slot_id": 8,
+          "text": "FILM",
+          "x": 2,
+          "y": 4
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 5,
+          "cell_y": 3,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 5,
+          "slot_id": 9,
+          "text": "MUSEE",
+          "x": 5,
+          "y": 4
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 4,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 3,
+          "slot_id": 10,
+          "text": "TEL",
+          "x": 0,
+          "y": 5
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 1,
+          "cell_y": 4,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 4,
+          "slot_id": 11,
+          "text": "ERRA",
+          "x": 1,
+          "y": 5
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 3,
+          "cell_y": 5,
+          "direction": "across",
+          "exit": "right",
+          "length": 2,
+          "slot_id": 12,
+          "text": "TU",
+          "x": 4,
+          "y": 5
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 0,
+          "cell_y": 6,
+          "direction": "across",
+          "exit": "right",
+          "length": 5,
+          "slot_id": 13,
+          "text": "RACES",
+          "x": 1,
+          "y": 6
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 6,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 3,
+          "slot_id": 14,
+          "text": "CRI",
+          "x": 0,
+          "y": 7
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 3,
+          "cell_y": 7,
+          "direction": "across",
+          "exit": "right",
+          "length": 2,
+          "slot_id": 15,
+          "text": "RE",
+          "x": 4,
+          "y": 7
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 0,
+          "cell_y": 8,
+          "direction": "across",
+          "exit": "right",
+          "length": 5,
+          "slot_id": 16,
+          "text": "ATHEE",
+          "x": 1,
+          "y": 8
+        }
+      ],
+      "fill_ratio": 1.0,
+      "geometry": "sur_mesure",
+      "height": 9,
+      "layout": "sur-mesure",
+      "must_words": [],
+      "seed": 12,
+      "statistics": {
+        "attempts": 2,
+        "cache_stats": {
+          "hits": 0,
+          "misses": 0
+        },
+        "metrics": {
+          "backtracks": 290,
+          "cache_hits": 0,
+          "cache_misses": 0,
+          "candidates_tested": 1467,
+          "fc_checks": 1467,
+          "fc_skips": 1151,
+          "recursive_calls": 320,
+          "repairs": 2
+        },
+        "placement_history": [
+          {
+            "direction": "across",
+            "length": 5,
+            "order": 1,
+            "score": 40,
+            "slot_id": 13,
+            "word": "RACES"
+          },
+          {
+            "direction": "across",
+            "length": 3,
+            "order": 2,
+            "score": 18,
+            "slot_id": 14,
+            "word": "CRI"
+          },
+          {
+            "direction": "down",
+            "length": 4,
+            "order": 3,
+            "score": 38,
+            "slot_id": 11,
+            "word": "ERRA"
+          },
+          {
+            "direction": "across",
+            "length": 3,
+            "order": 4,
+            "score": 26,
+            "slot_id": 10,
+            "word": "TEL"
+          },
+          {
+            "direction": "down",
+            "length": 3,
+            "order": 5,
+            "score": 23,
+            "slot_id": 2,
+            "word": "VIE"
+          },
+          {
+            "direction": "across",
+            "length": 2,
+            "order": 6,
+            "score": 21,
+            "slot_id": 15,
+            "word": "RE"
+          },
+          {
+            "direction": "across",
+            "length": 5,
+            "order": 7,
+            "score": 43,
+            "slot_id": 16,
+            "word": "ATHEE"
+          },
+          {
+            "direction": "down",
+            "length": 8,
+            "order": 8,
+            "score": 45,
+            "slot_id": 4,
+            "word": "GONFLAIT"
+          },
+          {
+            "direction": "across",
+            "length": 6,
+            "order": 9,
+            "score": 47,
+            "slot_id": 3,
+            "word": "NAGEAI"
+          },
+          {
+            "direction": "down",
+            "length": 4,
+            "order": 10,
+            "score": 25,
+            "slot_id": 0,
+            "word": "FACE"
+          },
+          {
+            "direction": "across",
+            "length": 5,
+            "order": 11,
+            "score": 30,
+            "slot_id": 6,
+            "word": "COUDE"
+          },
+          {
+            "direction": "down",
+            "length": 5,
+            "order": 12,
+            "score": 31,
+            "slot_id": 1,
+            "word": "JEUDI"
+          },
+          {
+            "direction": "across",
+            "length": 5,
+            "order": 13,
+            "score": 36,
+            "slot_id": 7,
+            "word": "TENDU"
+          },
+          {
+            "direction": "down",
+            "length": 8,
+            "order": 14,
+            "score": 65,
+            "slot_id": 5,
+            "word": "ADULTERE"
+          },
+          {
+            "direction": "across",
+            "length": 4,
+            "order": 15,
+            "score": 18,
+            "slot_id": 8,
+            "word": "FILM"
+          },
+          {
+            "direction": "down",
+            "length": 5,
+            "order": 16,
+            "score": 43,
+            "slot_id": 9,
+            "word": "MUSEE"
+          },
+          {
+            "direction": "across",
+            "length": 2,
+            "order": 17,
+            "score": 13,
+            "slot_id": 12,
+            "word": "TU"
+          }
+        ]
+      },
+      "width": 6,
+      "wish_ratio": 0.0,
+      "words": [
+        {
+          "direction": "down",
+          "id": 0,
+          "score": 25,
+          "source": "common",
+          "text": "FACE",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "direction": "down",
+          "id": 1,
+          "score": 31,
+          "source": "common",
+          "text": "JEUDI",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "direction": "down",
+          "id": 2,
+          "score": 23,
+          "source": "common",
+          "text": "VIE",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "direction": "across",
+          "id": 3,
+          "score": 47,
+          "source": "common",
+          "text": "NAGEAI",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "direction": "down",
+          "id": 4,
+          "score": 45,
+          "source": "common",
+          "text": "GONFLAIT",
+          "x": 2,
+          "y": 1
+        },
+        {
+          "direction": "down",
+          "id": 5,
+          "score": 65,
+          "source": "common",
+          "text": "ADULTERE",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "direction": "across",
+          "id": 6,
+          "score": 30,
+          "source": "common",
+          "text": "COUDE",
+          "x": 1,
+          "y": 2
+        },
+        {
+          "direction": "across",
+          "id": 7,
+          "score": 36,
+          "source": "common",
+          "text": "TENDU",
+          "x": 0,
+          "y": 3
+        },
+        {
+          "direction": "across",
+          "id": 8,
+          "score": 18,
+          "source": "common",
+          "text": "FILM",
+          "x": 2,
+          "y": 4
+        },
+        {
+          "direction": "down",
+          "id": 9,
+          "score": 43,
+          "source": "common",
+          "text": "MUSEE",
+          "x": 5,
+          "y": 4
+        },
+        {
+          "direction": "across",
+          "id": 10,
+          "score": 26,
+          "source": "common",
+          "text": "TEL",
+          "x": 0,
+          "y": 5
+        },
+        {
+          "direction": "down",
+          "id": 11,
+          "score": 38,
+          "source": "common",
+          "text": "ERRA",
+          "x": 1,
+          "y": 5
+        },
+        {
+          "direction": "across",
+          "id": 12,
+          "score": 13,
+          "source": "common",
+          "text": "TU",
+          "x": 4,
+          "y": 5
+        },
+        {
+          "direction": "across",
+          "id": 13,
+          "score": 40,
+          "source": "common",
+          "text": "RACES",
+          "x": 1,
+          "y": 6
+        },
+        {
+          "direction": "across",
+          "id": 14,
+          "score": 18,
+          "source": "common",
+          "text": "CRI",
+          "x": 0,
+          "y": 7
+        },
+        {
+          "direction": "across",
+          "id": 15,
+          "score": 21,
+          "source": "common",
+          "text": "RE",
+          "x": 4,
+          "y": 7
+        },
+        {
+          "direction": "across",
+          "id": 16,
+          "score": 43,
+          "source": "common",
+          "text": "ATHEE",
+          "x": 1,
+          "y": 8
+        }
+      ]
+    },
+    "lang": "fr",
+    "site": "fr"
+  },
+  "clues": {
+    "ADULTERE": "Faute conjugale",
+    "ATHEE": "Sans dieu",
+    "COUDE": "Il plie le bras",
+    "CRI": "Dernier, à la mode",
+    "ERRA": "Tourna en rond",
+    "FACE": "Côté de la pièce",
+    "FILM": "Long métrage",
+    "GONFLAIT": "Exagérait",
+    "JEUDI": "Avant vendredi",
+    "MUSEE": "Galerie",
+    "NAGEAI": "Fis la brasse",
+    "RACES": "Lignées",
+    "RE": "Note",
+    "TEL": "Pareil",
+    "TENDU": "Sur les nerfs",
+    "TU": "Tutoiement",
+    "VIE": "Existence"
+  }
+}

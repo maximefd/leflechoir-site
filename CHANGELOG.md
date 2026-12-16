@@ -4,6 +4,12 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 
 ## [Non publié]
 
+### Corrigé
+- Accueil, sur téléphone : le titre « Et sur papier » et son texte passent avant l'exemple de grille imprimée, qui
+  venait d'abord. Rien ne change sur ordinateur.
+- `make deploy-lexicon` accepte l'export à trois colonnes (`MOT;forme;coupures`) qui porte les pointillés : il
+  refusait tout export à plus de deux colonnes.
+
 ### Ajouté
 - **PDF des grilles : deux styles au choix à l'impression** (choix de l'auteur du 15/12/2026, parmi six maquettes) :
   « En couleurs » par défaut (bandeau et pied vert sauge, logo, sous-titre en pastille, cases définitions sauge, ombre

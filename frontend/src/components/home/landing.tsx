@@ -110,8 +110,9 @@ export function Landing({ children }: { children?: ReactNode }) {
       <MiniCase />
 
       <section aria-labelledby="sur-papier" className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 py-20 md:grid-cols-2 md:gap-20 md:px-10 md:py-28">
-        {/* La première page du PDF « En couleurs », le style par défaut (choix de l'auteur, 15/12/2026) */}
-        <figure className="mx-auto w-full max-w-[300px] overflow-hidden bg-background shadow-[0_2px_6px_rgba(23,21,15,0.08),0_20px_48px_rgba(23,21,15,0.14)]" aria-label="Exemple de grille imprimée">
+        {/* La première page du PDF « En couleurs », le style par défaut (choix de l'auteur, 15/12/2026). Sur téléphone,
+            elle vient après « Et sur papier » (retour de l'auteur, 15/12/2026) ; à gauche du texte sur ordinateur. */}
+        <figure className="order-last mx-auto w-full md:order-first max-w-[300px] overflow-hidden bg-background shadow-[0_2px_6px_rgba(23,21,15,0.08),0_20px_48px_rgba(23,21,15,0.14)]" aria-label="Exemple de grille imprimée">
           <div className="flex items-start justify-between border-t-[5px] border-jaune bg-sauge px-6 pt-4 pb-3.5">
             <div>
               <p className="text-lg leading-tight font-extrabold">Spécial musique</p>

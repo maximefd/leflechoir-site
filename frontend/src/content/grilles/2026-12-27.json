@@ -1,0 +1,861 @@
+{
+  "date": "2026-12-27",
+  "request": {
+    "size": {
+      "width": 6,
+      "height": 9
+    },
+    "seed": 261227,
+    "quality": "best",
+    "geometry": "sur_mesure",
+    "frequency_mode": "exact"
+  },
+  "response": {
+    "grid": {
+      "cells": [
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 0
+        },
+        {
+          "char": "C",
+          "is_black": false,
+          "x": 1,
+          "y": 0
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 2,
+          "y": 0
+        },
+        {
+          "char": "H",
+          "is_black": false,
+          "x": 3,
+          "y": 0
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 4,
+          "y": 0
+        },
+        {
+          "char": "M",
+          "is_black": false,
+          "x": 5,
+          "y": 0
+        },
+        {
+          "char": "C",
+          "is_black": false,
+          "x": 0,
+          "y": 1
+        },
+        {
+          "char": "A",
+          "is_black": false,
+          "x": 1,
+          "y": 1
+        },
+        {
+          "char": "J",
+          "is_black": false,
+          "x": 2,
+          "y": 1
+        },
+        {
+          "char": "O",
+          "is_black": false,
+          "x": 3,
+          "y": 1
+        },
+        {
+          "char": "L",
+          "is_black": false,
+          "x": 4,
+          "y": 1
+        },
+        {
+          "char": "A",
+          "is_black": false,
+          "x": 5,
+          "y": 1
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 2
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 1,
+          "y": 2
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 2,
+          "y": 2
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 3,
+          "y": 2
+        },
+        {
+          "char": "O",
+          "is_black": false,
+          "x": 4,
+          "y": 2
+        },
+        {
+          "char": "I",
+          "is_black": false,
+          "x": 5,
+          "y": 2
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 0,
+          "y": 3
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 1,
+          "y": 3
+        },
+        {
+          "char": "U",
+          "is_black": false,
+          "x": 2,
+          "y": 3
+        },
+        {
+          "char": "S",
+          "is_black": false,
+          "x": 3,
+          "y": 3
+        },
+        {
+          "char": "T",
+          "is_black": false,
+          "x": 4,
+          "y": 3
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 5,
+          "y": 3
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 4
+        },
+        {
+          "char": "O",
+          "is_black": false,
+          "x": 1,
+          "y": 4
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 2,
+          "y": 4
+        },
+        {
+          "char": "B",
+          "is_black": false,
+          "x": 3,
+          "y": 4
+        },
+        {
+          "char": "O",
+          "is_black": false,
+          "x": 4,
+          "y": 4
+        },
+        {
+          "char": "A",
+          "is_black": false,
+          "x": 5,
+          "y": 4
+        },
+        {
+          "char": "J",
+          "is_black": false,
+          "x": 0,
+          "y": 5
+        },
+        {
+          "char": "U",
+          "is_black": false,
+          "x": 1,
+          "y": 5
+        },
+        {
+          "char": "D",
+          "is_black": false,
+          "x": 2,
+          "y": 5
+        },
+        {
+          "char": "O",
+          "is_black": false,
+          "x": 3,
+          "y": 5
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 4,
+          "y": 5
+        },
+        {
+          "char": "P",
+          "is_black": false,
+          "x": 5,
+          "y": 5
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 6
+        },
+        {
+          "char": "S",
+          "is_black": false,
+          "x": 1,
+          "y": 6
+        },
+        {
+          "char": "I",
+          "is_black": false,
+          "x": 2,
+          "y": 6
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 3,
+          "y": 6
+        },
+        {
+          "char": "O",
+          "is_black": false,
+          "x": 4,
+          "y": 6
+        },
+        {
+          "char": "P",
+          "is_black": false,
+          "x": 5,
+          "y": 6
+        },
+        {
+          "char": "P",
+          "is_black": false,
+          "x": 0,
+          "y": 7
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 1,
+          "y": 7
+        },
+        {
+          "char": "R",
+          "is_black": false,
+          "x": 2,
+          "y": 7
+        },
+        {
+          "char": "D",
+          "is_black": false,
+          "x": 3,
+          "y": 7
+        },
+        {
+          "char": "U",
+          "is_black": false,
+          "x": 4,
+          "y": 7
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 5,
+          "y": 7
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 0,
+          "y": 8
+        },
+        {
+          "char": "L",
+          "is_black": false,
+          "x": 1,
+          "y": 8
+        },
+        {
+          "char": "E",
+          "is_black": false,
+          "x": 2,
+          "y": 8
+        },
+        {
+          "char": "",
+          "is_black": true,
+          "x": 3,
+          "y": 8
+        },
+        {
+          "char": "I",
+          "is_black": false,
+          "x": 4,
+          "y": 8
+        },
+        {
+          "char": "L",
+          "is_black": false,
+          "x": 5,
+          "y": 8
+        }
+      ],
+      "clues": [
+        {
+          "arrow": "coudee_droite_bas",
+          "cell_x": 0,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "right",
+          "length": 9,
+          "slot_id": 0,
+          "text": "CARROUSEL",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "arrow": "coudee_droite_bas",
+          "cell_x": 2,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "right",
+          "length": 8,
+          "slot_id": 1,
+          "text": "HORSBORD",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "arrow": "coudee_droite_bas",
+          "cell_x": 4,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "right",
+          "length": 3,
+          "slot_id": 2,
+          "text": "MAI",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 0,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 6,
+          "slot_id": 3,
+          "text": "CAJOLA",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 4,
+          "cell_y": 0,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 4,
+          "slot_id": 4,
+          "text": "LOTO",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 2,
+          "cell_y": 2,
+          "direction": "across",
+          "exit": "right",
+          "length": 3,
+          "slot_id": 5,
+          "text": "ROI",
+          "x": 3,
+          "y": 2
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 2,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 5,
+          "slot_id": 6,
+          "text": "TRUST",
+          "x": 0,
+          "y": 3
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 2,
+          "cell_y": 4,
+          "direction": "across",
+          "exit": "right",
+          "length": 3,
+          "slot_id": 7,
+          "text": "BOA",
+          "x": 3,
+          "y": 4
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 5,
+          "cell_y": 3,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 5,
+          "slot_id": 8,
+          "text": "APPEL",
+          "x": 5,
+          "y": 4
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 4,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 4,
+          "slot_id": 9,
+          "text": "JUDO",
+          "x": 0,
+          "y": 5
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 2,
+          "cell_y": 4,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 4,
+          "slot_id": 10,
+          "text": "DIRE",
+          "x": 2,
+          "y": 5
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 0,
+          "cell_y": 6,
+          "direction": "across",
+          "exit": "right",
+          "length": 5,
+          "slot_id": 11,
+          "text": "SIROP",
+          "x": 1,
+          "y": 6
+        },
+        {
+          "arrow": "bas",
+          "cell_x": 4,
+          "cell_y": 5,
+          "direction": "down",
+          "exit": "bottom",
+          "length": 3,
+          "slot_id": 12,
+          "text": "OUI",
+          "x": 4,
+          "y": 6
+        },
+        {
+          "arrow": "coudee_bas_droite",
+          "cell_x": 0,
+          "cell_y": 6,
+          "direction": "across",
+          "exit": "bottom",
+          "length": 6,
+          "slot_id": 13,
+          "text": "PERDUE",
+          "x": 0,
+          "y": 7
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 0,
+          "cell_y": 8,
+          "direction": "across",
+          "exit": "right",
+          "length": 2,
+          "slot_id": 14,
+          "text": "LE",
+          "x": 1,
+          "y": 8
+        },
+        {
+          "arrow": "droite",
+          "cell_x": 3,
+          "cell_y": 8,
+          "direction": "across",
+          "exit": "right",
+          "length": 2,
+          "slot_id": 15,
+          "text": "IL",
+          "x": 4,
+          "y": 8
+        }
+      ],
+      "fill_ratio": 1.0,
+      "geometry": "sur_mesure",
+      "height": 9,
+      "layout": "sur-mesure",
+      "must_words": [],
+      "seed": 261227,
+      "statistics": {
+        "attempts": 1,
+        "cache_stats": {
+          "hits": 0,
+          "misses": 0
+        },
+        "metrics": {
+          "backtracks": 168,
+          "cache_hits": 0,
+          "cache_misses": 0,
+          "candidates_tested": 686,
+          "fc_checks": 674,
+          "fc_skips": 490,
+          "recursive_calls": 268,
+          "repairs": 83
+        },
+        "placement_history": [
+          {
+            "direction": "down",
+            "length": 3,
+            "order": 1,
+            "score": 20,
+            "slot_id": 2,
+            "word": "MAI"
+          },
+          {
+            "direction": "across",
+            "length": 6,
+            "order": 2,
+            "score": 33,
+            "slot_id": 3,
+            "word": "CAJOLA"
+          },
+          {
+            "direction": "across",
+            "length": 3,
+            "order": 3,
+            "score": 22,
+            "slot_id": 5,
+            "word": "ROI"
+          },
+          {
+            "direction": "down",
+            "length": 4,
+            "order": 4,
+            "score": 25,
+            "slot_id": 4,
+            "word": "LOTO"
+          },
+          {
+            "direction": "across",
+            "length": 5,
+            "order": 5,
+            "score": 36,
+            "slot_id": 6,
+            "word": "TRUST"
+          },
+          {
+            "direction": "across",
+            "length": 3,
+            "order": 6,
+            "score": 17,
+            "slot_id": 7,
+            "word": "BOA"
+          },
+          {
+            "direction": "down",
+            "length": 8,
+            "order": 7,
+            "score": 42,
+            "slot_id": 1,
+            "word": "HORSBORD"
+          },
+          {
+            "direction": "across",
+            "length": 4,
+            "order": 8,
+            "score": 16,
+            "slot_id": 9,
+            "word": "JUDO"
+          },
+          {
+            "direction": "down",
+            "length": 4,
+            "order": 9,
+            "score": 32,
+            "slot_id": 10,
+            "word": "DIRE"
+          },
+          {
+            "direction": "across",
+            "length": 6,
+            "order": 10,
+            "score": 46,
+            "slot_id": 13,
+            "word": "PERDUE"
+          },
+          {
+            "direction": "down",
+            "length": 9,
+            "order": 11,
+            "score": 66,
+            "slot_id": 0,
+            "word": "CARROUSEL"
+          },
+          {
+            "direction": "down",
+            "length": 3,
+            "order": 12,
+            "score": 20,
+            "slot_id": 12,
+            "word": "OUI"
+          },
+          {
+            "direction": "across",
+            "length": 5,
+            "order": 13,
+            "score": 33,
+            "slot_id": 11,
+            "word": "SIROP"
+          },
+          {
+            "direction": "down",
+            "length": 5,
+            "order": 14,
+            "score": 34,
+            "slot_id": 8,
+            "word": "APPEL"
+          },
+          {
+            "direction": "across",
+            "length": 2,
+            "order": 15,
+            "score": 14,
+            "slot_id": 15,
+            "word": "IL"
+          },
+          {
+            "direction": "across",
+            "length": 2,
+            "order": 16,
+            "score": 19,
+            "slot_id": 14,
+            "word": "LE"
+          }
+        ]
+      },
+      "width": 6,
+      "wish_ratio": 0.0,
+      "words": [
+        {
+          "direction": "down",
+          "id": 0,
+          "score": 66,
+          "source": "common",
+          "text": "CARROUSEL",
+          "x": 1,
+          "y": 0
+        },
+        {
+          "breaks": [
+            4
+          ],
+          "direction": "down",
+          "id": 1,
+          "score": 42,
+          "source": "common",
+          "text": "HORSBORD",
+          "x": 3,
+          "y": 0
+        },
+        {
+          "direction": "down",
+          "id": 2,
+          "score": 20,
+          "source": "common",
+          "text": "MAI",
+          "x": 5,
+          "y": 0
+        },
+        {
+          "direction": "across",
+          "id": 3,
+          "score": 33,
+          "source": "common",
+          "text": "CAJOLA",
+          "x": 0,
+          "y": 1
+        },
+        {
+          "direction": "down",
+          "id": 4,
+          "score": 25,
+          "source": "common",
+          "text": "LOTO",
+          "x": 4,
+          "y": 1
+        },
+        {
+          "direction": "across",
+          "id": 5,
+          "score": 22,
+          "source": "common",
+          "text": "ROI",
+          "x": 3,
+          "y": 2
+        },
+        {
+          "direction": "across",
+          "id": 6,
+          "score": 36,
+          "source": "common",
+          "text": "TRUST",
+          "x": 0,
+          "y": 3
+        },
+        {
+          "direction": "across",
+          "id": 7,
+          "score": 17,
+          "source": "common",
+          "text": "BOA",
+          "x": 3,
+          "y": 4
+        },
+        {
+          "direction": "down",
+          "id": 8,
+          "score": 34,
+          "source": "common",
+          "text": "APPEL",
+          "x": 5,
+          "y": 4
+        },
+        {
+          "direction": "across",
+          "id": 9,
+          "score": 16,
+          "source": "common",
+          "text": "JUDO",
+          "x": 0,
+          "y": 5
+        },
+        {
+          "direction": "down",
+          "id": 10,
+          "score": 32,
+          "source": "common",
+          "text": "DIRE",
+          "x": 2,
+          "y": 5
+        },
+        {
+          "direction": "across",
+          "id": 11,
+          "score": 33,
+          "source": "common",
+          "text": "SIROP",
+          "x": 1,
+          "y": 6
+        },
+        {
+          "direction": "down",
+          "id": 12,
+          "score": 20,
+          "source": "common",
+          "text": "OUI",
+          "x": 4,
+          "y": 6
+        },
+        {
+          "direction": "across",
+          "id": 13,
+          "score": 46,
+          "source": "common",
+          "text": "PERDUE",
+          "x": 0,
+          "y": 7
+        },
+        {
+          "direction": "across",
+          "id": 14,
+          "score": 19,
+          "source": "common",
+          "text": "LE",
+          "x": 1,
+          "y": 8
+        },
+        {
+          "direction": "across",
+          "id": 15,
+          "score": 14,
+          "source": "common",
+          "text": "IL",
+          "x": 4,
+          "y": 8
+        }
+      ]
+    },
+    "lang": "fr",
+    "site": "fr"
+  },
+  "clues": {
+    "APPEL": "Coup de fil",
+    "BOA": "Serre en douceur",
+    "CAJOLA": "Couvrit de câlins",
+    "CARROUSEL": "Il tourne à la fête",
+    "DIRE": "Ne pas taire",
+    "HORSBORD": "Moteur qui reste dehors",
+    "IL": "Lui, en sujet",
+    "JUDO": "Art de la chute",
+    "LE": "Article défini",
+    "LOTO": "Boules du réveillon",
+    "MAI": "Mois du muguet",
+    "OUI": "Mot des mariés",
+    "PERDUE": "Sans repères",
+    "ROI": "Se tire à l'Épiphanie",
+    "SIROP": "Pour la toux ou pour l'eau",
+    "TRUST": "Grand groupe"
+  }
+}

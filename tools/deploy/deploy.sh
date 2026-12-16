@@ -124,7 +124,7 @@ deploy_front() {
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 
 # Le lexique curé que le curateur exporte sur ce Mac (tous les 500 mots triés) : deux fichiers, jamais fondus en un
-# (avis juridique du 09/11/2026), la liste de mots tirée du DELA (`MOT;forme affichée`) et les fréquences tirées de
+# (avis juridique du 09/11/2026), la liste de mots tirée du DELA (`MOT;forme affichée[;coupures]`) et les fréquences tirées de
 # Lexique (`frequences.csv`). Un ancien export à quatre colonnes est refusé : il mêle les deux couches, et les
 # définitions du Wiktionnaire. Le sens des mots (ADR 0028) part à côté, dans son propre fichier, affiché avec sa
 # licence (CC BY-SA). Le serveur vérifie les empreintes, redémarre l'API, et reprend le précédent si elle échoue.
@@ -132,7 +132,9 @@ deploy_lexicon() {
     source_file="$LEXIQUE_DIR/lexique_cure.csv"
     frequencies_file="$LEXIQUE_DIR/frequences.csv"
     [ -s "$source_file" ] || die "$source_file absent : le curateur l'écrit tous les 500 mots triés (ou make lexicon-export)"
-    [ -s "$frequencies_file" ] && [ "$(head -1 "$source_file" | awk -F';' '{ print NF }')" = 2 ] \
+    # Deux colonnes (`MOT;forme`), ou trois depuis les pointillés (ADR 0040 : `MOT;forme;coupures`)
+    columns="$(head -1 "$source_file" | awk -F';' '{ print NF }')"
+    [ -s "$frequencies_file" ] && { [ "$columns" = 2 ] || [ "$columns" = 3 ]; } \
         || die "$source_file est un export d'avant la séparation des couches (09/11/2026) : make lexicon-export, ou redémarrer le curateur"
     ssh_server "grep -q frequences $REMOTE_BASE/current/tools/deploy/server.sh" \
         || die "la version en service ne sait pas recevoir les fréquences à part : make deploy d'abord"
