@@ -62,7 +62,7 @@ def admin_headers(test_app, client):
 
 def test_the_admin_space_has_routes(test_app):
     assert admin_routes(test_app) == ["/api/admin/api", "/api/admin/contact", "/api/admin/contact/<int:message_id>",
-                                      "/api/admin/stats", "/api/admin/suggestions", "/api/admin/system",
+                                      "/api/admin/moi", "/api/admin/stats", "/api/admin/suggestions", "/api/admin/system",
                                       "/api/admin/tableau"]
 
 
@@ -175,3 +175,10 @@ def test_grant_on_an_unknown_address_fails(runner):
     result = runner.invoke(args=["admin", "grant", "personne@exemple.fr"])
     assert result.exit_code != 0
     assert "Aucun compte" in result.output
+
+
+def test_whoami_answers_the_admin_only(test_app, client, admin_headers):
+    assert client.get("/api/admin/moi", headers=admin_headers).get_json() == {"admin": True}
+    _, tokens = register(client)
+    other = {"Authorization": f"Bearer {tokens['access_token']}"}
+    assert client.get("/api/admin/moi", headers=other).status_code == 404

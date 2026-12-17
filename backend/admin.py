@@ -57,6 +57,13 @@ def admin_only():
     return None
 
 
+@admin_bp.get("/moi")
+def whoami():
+    """Répond 200 à l'administrateur, 404 à tout autre (le contrôle du blueprint) : le site s'en sert pour ouvrir à
+    l'auteur les grilles du jour avant leur parution (ADR 0026), sans rien dire du compte."""
+    return jsonify({"admin": True})
+
+
 @admin_bp.get("/stats")
 def usage_stats():
     """Les chiffres de `flask stats` : visiteurs, générations, comptes, erreurs, seuils de l'ADR 0013."""

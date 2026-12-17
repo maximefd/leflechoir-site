@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -65,6 +65,7 @@ async function asAdmin(page: Page, baseURL: string | undefined, server: unknown 
   await page.route("**/api/admin/system", (route) => route.fulfill({ json: server }));
   await page.route("**/api/admin/contact", (route) => route.fulfill({ json: inbox }));
   await page.route("**/api/admin/api", (route) => route.fulfill({ json: api }));
+  await page.route("**/api/admin/moi", (route) => route.fulfill({ json: { admin: true } }));
   await page.route("**/api/admin/tableau?*", (route) => {
     const days = Number(new URL(route.request().url()).searchParams.get("jours"));
     return route.fulfill({ json: { ...tableau, days } });
@@ -296,4 +297,37 @@ test("l'administrateur lit sa boîte de réception, marque un message lu et le s
   await first.getByRole("button", { name: "Supprimer" }).click();
   await expect(page.getByText("La génération en 13x18")).toHaveCount(0);
   expect(calls).toContain("DELETE 2");
+});
+
+
+// --- Les grilles du jour en avant-première (ADR 0026, retour de l'auteur du 17/12/2026) ---
+const aujourdhui = () => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+const AVENIR = readdirSync("src/content/grilles")
+  .filter((name) => /^\d{4}-\d{2}-\d{2}\.json$/.test(name)).map((name) => name.slice(0, 10)).sort()
+  .find((date) => date > aujourdhui());
+
+test("l'administrateur joue une grille à venir, et la retrouve dans son poste de pilotage", async ({ page, baseURL }) => {
+  test.skip(!AVENIR, "aucune grille à venir dans le stock");
+  await asAdmin(page, baseURL);
+  const section = page.getByRole("region", { name: /Grilles à paraître/ });
+  await expect(section.getByRole("link").first()).toHaveAttribute("href", `/jouer/${AVENIR}`);
+
+  await section.getByRole("link").first().click();
+  await expect(page.getByRole("status").filter({ hasText: "Avant-première" })).toBeVisible();
+  await expect(page.locator("svg[role=img]").first()).toBeVisible();
+  await expect(page.getByText(/Cette grille paraîtra le/)).toHaveCount(0);
+});
+
+test("un compte ordinaire ne voit pas une grille à venir", async ({ page, baseURL }) => {
+  test.skip(!AVENIR, "aucune grille à venir dans le stock");
+  await page.context().addCookies(["csrf_access_token", "csrf_refresh_token"].map((name) => (
+    { name, value: "essai", url: baseURL ?? "http://localhost:3000" }
+  )));
+  await page.route("**/api/users/me", (route) => route.fulfill({
+    json: { email: "joueur@exemple.fr", email_verified: true, dictionaries: 0, words: 0, grids: 0 },
+  }));
+  await page.route("**/api/admin/moi", (route) => route.fulfill({ status: 404, json: { error: "Introuvable" } }));
+  await page.goto(`/jouer/${AVENIR}`);
+  await expect(page.getByText(/Cette grille paraîtra le/)).toBeVisible();
+  await expect(page.locator("svg[role=img]")).toHaveCount(0);
 });

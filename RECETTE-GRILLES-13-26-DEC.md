@@ -70,7 +70,7 @@ refaites à la main : PÉDÉ (13, injurieux), CHIER (15), INTRORSES (20), RELOUP
 | MENER | Être en tête |
 | PET | Bruit de fond |
 | RE | Note |
-| ROTEES | Passées au four |
+| ROTEES | Sorties par le haut |
 | SENIOR | Ancien |
 | SET | Partie de tennis |
 | TAO | Voie chinoise |

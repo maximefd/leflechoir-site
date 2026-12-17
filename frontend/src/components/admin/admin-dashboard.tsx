@@ -9,6 +9,7 @@ import {
 } from "@/components/admin/parts";
 import { ApiGroup, type ApiState } from "@/components/admin/api-group";
 import { ContactInbox } from "@/components/admin/contact-inbox";
+import { GrillesAParaitre } from "@/components/admin/grilles-a-paraitre";
 import { RaceGroup, type Race } from "@/components/admin/race-group";
 import { SystemGroup, type SystemState } from "@/components/admin/system-group";
 import { TableauDeBord } from "@/components/admin/tableau-de-bord";
@@ -525,6 +526,8 @@ function Dashboard({ stats, suggestions, system, api }: { stats: AdminStats; sug
       <TableauDeBord />
 
       <ContactInbox />
+
+      <GrillesAParaitre />
 
       {/* Le détail d'avant le tableau de bord (ADR 0029) : replié, il reste à un clic */}
       <details className="group space-y-10 rounded-lg border p-4 [&[open]>summary]:mb-6">

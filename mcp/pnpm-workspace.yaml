@@ -1,3 +1,12 @@
 # Dépendances autorisées à exécuter leurs scripts d'installation (binaires natifs)
 allowBuilds:
   esbuild: true
+
+overrides:
+  # Failles moyennes (chemin, mount, csrf, ECONNRESET…) tirées par @modelcontextprotocol/node : à retirer quand le
+  # SDK embarquera hono >= 4.13.16 et @hono/node-server >= 2.1.6
+  'hono@<4.13.16': ^4.13.16
+  '@hono/node-server@>=2.0.0 <2.1.6': ^2.1.6
+  # Failles Windows (injection de commande) tirées par @modelcontextprotocol/ext-apps > client : sans effet sous
+  # Linux, mais l'audit les compte ; à retirer quand le SDK embarquera cross-spawn >= 7.1.1
+  'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1

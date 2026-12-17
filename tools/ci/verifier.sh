@@ -98,6 +98,15 @@ if [ $BACKEND = 1 ]; then
             pytest -q -p no:cacheprovider tools/ --cov=tools --cov-report=term --cov-fail-under=70"
 fi
 
+# L'audit des dépendances du connecteur, à chaque PR : une faille publiée après sa dernière modification doit se
+# voir sans attendre qu'on touche à mcp/ (le lockfile suffit, sans installation). Le reste ne tourne que si mcp/ bouge.
+if [ $MCP = 0 ]; then
+    etape "connecteur MCP (pnpm audit)"
+    cd "$WORK/mcp"
+    lancer pnpm audit --prod
+    cd "$REPO"
+fi
+
 # Le connecteur MCP de l'API ouverte (ADR 0032) : Node 22, comme son image
 if [ $MCP = 1 ]; then
     etape "connecteur MCP (pnpm audit, types, tests, construction)"
@@ -161,7 +170,7 @@ EOF
 fi
 
 DUREE=$(( ($(date +%s) - DEBUT) / 60 ))
-FAIT="secrets"; [ $BACKEND = 1 ] && FAIT="$FAIT, tests Python"; [ $MCP = 1 ] && FAIT="$FAIT, connecteur MCP"
+FAIT="secrets"; [ $MCP = 0 ] && FAIT="$FAIT, audit du connecteur"; [ $BACKEND = 1 ] && FAIT="$FAIT, tests Python"; [ $MCP = 1 ] && FAIT="$FAIT, connecteur MCP"
 [ $SITE = 1 ] && FAIT="$FAIT, site et parcours"
 statut success "OK en $DUREE min : $FAIT"
 say "Vérifié : $FAIT, en $DUREE min. Le contrôle « ci-locale » est vert sur $COURT."

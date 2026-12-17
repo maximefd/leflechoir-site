@@ -4,7 +4,22 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 
 ## [Non publié]
 
+### Ajouté
+- Grilles du jour en avant-première pour l'administrateur : il joue une grille à venir sous un bandeau qui le lui
+  rappelle, et le poste de pilotage liste les grilles à paraître. Les visiteurs voient toujours « Cette grille
+  paraîtra le … » (`GET /api/admin/moi`, ADR 0026 révisée).
+- `make maintenance-serveur` montre aussi les messages des visiteurs des 8 derniers jours (bulle « un mot à
+  l'auteur », contact, signalements), lus en lecture seule, sans l'adresse de réponse : la séance du mardi les met
+  dans son récap.
+
 ### Corrigé
+- Connecteur MCP : `hono` 4.13.16+, `@hono/node-server` 2.1.6+ et `cross-spawn` 7.1.1+ forcés (six failles moyennes et
+  une basse côté requêtes ; trois failles Windows sans effet sous Linux). `make verifier` audite désormais ses
+  dépendances à chaque PR, pas seulement quand `mcp/` change.
+- Grille du jour du 15/12 : ROTEES (de « roter ») était défini « Passées au four », la définition de RÔTIES ;
+  il devient « Sorties par le haut » (choix de l'auteur, 16/12/2026). La grille ne change pas.
+- Site : `semver` forcé en 7.8.6 ou plus (GHSA-rfgr-cjwv-66j6, ReDoS, tiré par next > sharp), qui faisait échouer
+  `pnpm audit` et donc la CI de toutes les PR.
 - Accueil, sur téléphone : le titre « Et sur papier » et son texte passent avant l'exemple de grille imprimée, qui
   venait d'abord. Rien ne change sur ordinateur.
 - `make deploy-lexicon` accepte l'export à trois colonnes (`MOT;forme;coupures`) qui porte les pointillés : il
