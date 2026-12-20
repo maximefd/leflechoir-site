@@ -13,6 +13,8 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
   dans son récap.
 
 ### Corrigé
+- Le « ? » de « Comment ça marche ? » (accueil) ne passe plus seul à la ligne : espace insécable avant « ? » et « ! »
+  dans les titres et liens qui en avaient, et titre équilibré sur deux lignes.
 - Connecteur MCP : `hono` 4.13.16+, `@hono/node-server` 2.1.6+ et `cross-spawn` 7.1.1+ forcés (six failles moyennes et
   une basse côté requêtes ; trois failles Windows sans effet sous Linux). `make verifier` audite désormais ses
   dépendances à chaque PR, pas seulement quand `mcp/` change.

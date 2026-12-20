@@ -166,8 +166,8 @@ export function Landing({ children }: { children?: ReactNode }) {
         className="mx-auto grid max-w-[1200px] items-start gap-10 px-4 pt-4 pb-20 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16 md:px-10 md:pb-28"
       >
         <div className="flex flex-col items-start gap-4">
-          <h2 id="etapes" className="text-[34px] leading-[1.05] font-extrabold tracking-[-0.025em] md:text-[44px]">
-            Comment ça marche ?
+          <h2 id="etapes" className="text-balance text-[34px] leading-[1.05] font-extrabold tracking-[-0.025em] md:text-[44px]">
+            Comment ça marche&nbsp;?
           </h2>
           <p className="text-[19px] leading-relaxed text-attenue md:text-[20px]">De ton idée à la grille imprimée, en quatre étapes gratuites.</p>
           <div className="mt-2 hidden flex-col items-start gap-4 md:flex">

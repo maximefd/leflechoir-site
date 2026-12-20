@@ -13,7 +13,7 @@ export function LienQuoiDeNeuf({ className }: { className?: string }) {
   useEffect(() => setRecente(nouveauteRecente(new Date())), []);
   return (
     <Link href="/quoi-de-neuf" className={`${className ?? ""} inline-flex items-center gap-2`}>
-      Quoi de neuf ?
+      Quoi de neuf&nbsp;?
       {recente && (
         <span className="size-2 rounded-full bg-jaune-vif ring-1 ring-encre/30" role="img" aria-label="(une nouveauté cette semaine)" />
       )}

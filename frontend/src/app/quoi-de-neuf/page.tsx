@@ -18,7 +18,7 @@ export default function QuoiDeNeufPage() {
   const mois = [...new Set(NOUVEAUTES.map((entree) => entree.date.slice(0, 7)))];
   return (
     <main className="container mx-auto max-w-3xl p-4 md:p-8">
-      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Quoi de neuf ?</h1>
+      <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Quoi de neuf&nbsp;?</h1>
       <p className="mt-2 text-[17px] text-attenue">Ce que j’ai ajouté, écrit ou réparé sur le site, du plus récent au plus ancien.</p>
       {mois.map((m) => (
         <section key={m} aria-labelledby={`mois-${m}`} className="mt-10">

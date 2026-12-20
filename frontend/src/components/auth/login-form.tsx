@@ -84,7 +84,7 @@ export function LoginForm() {
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Mot de passe</Label>
                   <Link href={forgotHref} className="text-xs text-muted-foreground underline hover:text-foreground">
-                    Mot de passe oublié ?
+                    Mot de passe oublié&nbsp;?
                   </Link>
                 </div>
                 <Input

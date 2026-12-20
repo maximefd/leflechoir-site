@@ -131,7 +131,7 @@ export function JouerUneGrille({ data, children }: { data: GrilleJson; children?
             <>
               {serie > 1 && (
                 <p className="mt-1 text-sm font-medium text-foreground" data-testid="serie">
-                  {serie} grilles réussies d’affilée !
+                  {serie} grilles réussies d’affilée&nbsp;!
                 </p>
               )}
               <p className="mt-1 text-sm text-muted-foreground" data-testid="fin-compte">

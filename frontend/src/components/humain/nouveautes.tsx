@@ -43,7 +43,7 @@ export function QuoiDeNeufAccueil() {
   return (
     <section aria-labelledby="quoi-de-neuf" className="mt-16">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="quoi-de-neuf" className="text-[26px] font-extrabold tracking-[-0.01em]">Quoi de neuf ?</h2>
+        <h2 id="quoi-de-neuf" className="text-[26px] font-extrabold tracking-[-0.01em]">Quoi de neuf&nbsp;?</h2>
         <Link href="/quoi-de-neuf" className="text-[16px] font-medium underline underline-offset-4">
           Toutes les nouvelles
         </Link>
