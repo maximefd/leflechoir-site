@@ -99,6 +99,21 @@ def test_the_local_check_gives_the_editor_verdict_cut_by_cut(size):
                     assert cut_keeps_editor_rules(after, x, y) == (not geometry_issues(after)), (seed, x, y)
 
 
+def test_a_cut_never_leaves_a_word_crossing_nothing():
+    """Une coupe en (2, 5) laisserait le mot des cases (0, 5)-(1, 5) sans croisement : refusée, comme par l'éditeur.
+
+    Ces deux lettres ont des cases définitions au-dessus d'elles : seul le mot horizontal de la dernière rangée les
+    porte, et coupé à 2 lettres, il ne croise plus rien.
+    """
+    rows = ["x-x-x-", "------", "x-x---", "------", "xx----", "------"]
+    assert not geometry_issues(rows)
+    after = with_cell(rows, 2, 5)
+
+    assert [issue["kind"] for issue in geometry_issues(after)] == ["mot_isole"]
+    assert not cut_keeps_editor_rules(after, 2, 5)
+    assert not repair_allowed(after, 2, 5, max_density=1.0)
+
+
 def test_the_solver_cuts_a_slot_that_has_no_candidate(small_trie, small_words):
     rows = LONG_ROWS
     assert max(slot_lengths(rows)) == 6

@@ -4,7 +4,19 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 
 ## [Non publié]
 
+### Modifié
+- **Plus de mot isolé dans les grilles** (demande de l'auteur, 20/12/2026) : un mot dont aucune lettre n'est croisée
+  par un autre mot (un « QI » entouré de cases définitions) n'existe dans aucun des 39 layouts recopiés des magazines,
+  mais le générateur en dessinait dans environ 3 % de ses géométries. C'est désormais une règle de forme
+  (`mot_isole` dans `geometry_issues`) : une géométrie qui la casse est redessinée, et les cases définitions
+  ajoutées ou retirées pendant le remplissage la respectent (`cut_keeps_editor_rules`, même verdict, vérifié sur
+  47 149 coupes). Dans l'éditeur de mots fléchés à la main, c'est un avertissement, jamais un refus ; en mots
+  croisés, l'avertissement « grille coupée » le signalait déjà.
+
 ### Corrigé
+- Parcours de bout en bout : le test de la grande grille attend son tour quand l'API répond « occupé » (une génération
+  à la fois par visiteur, et tous les parcours partagent la même adresse) ; il enregistrait une grille vide (400) une
+  fois sur quelques passes.
 - **Vérification de la recette du 19/12/2026** (fiche `docs/maintenance/retours/2026-12-19-verification.md`,
   corrections choisies par l'auteur) :
   - la grille partagée (`/grille`) prend sur ordinateur la largeur de la grille du jour : elle ne faisait que 260 px ;

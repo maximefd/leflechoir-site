@@ -222,14 +222,26 @@ test("écrire les définitions d'une grille, puis l'exporter", async ({ page }) 
   expect((await workFile).suggestedFilename()).toBe("grille-renommee.json");
 });
 
-test("une grande grille se voit en entier, quelle que soit la fenêtre", async ({ page }) => {
-  test.setTimeout(120_000);
-
-  const generated = await (await fetch(`${API}/api/grids/generate`, {
+const generateBigGrid = () =>
+  fetch(`${API}/api/grids/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ size: { width: 13, height: 18 }, seed: 99 }),
-  })).json();
+  });
+
+test("une grande grille se voit en entier, quelle que soit la fenêtre", async ({ page }) => {
+  test.setTimeout(120_000);
+
+  // Invité, le test partage l'adresse des autres parcours qui génèrent en parallèle : l'API n'accepte qu'une génération
+  // à la fois par visiteur et répond 429 (`busy_visitor`) aux autres. On attend son tour, comme le dit Retry-After ;
+  // sans cela, la grille vide faisait échouer l'enregistrement (400) bien plus loin, sans dire pourquoi
+  let response = await generateBigGrid();
+  for (let tour = 0; response.status === 429 && tour < 20; tour++) {
+    await new Promise((resolve) => setTimeout(resolve, Number(response.headers.get("Retry-After") || 2) * 1000));
+    response = await generateBigGrid();
+  }
+  expect(response.status, "génération de la grille 13×18").toBe(200);
+  const generated = await response.json();
 
   await page.goto("/register");
   await page.getByLabel("Email").fill(`grande_${Date.now()}@test.com`);
