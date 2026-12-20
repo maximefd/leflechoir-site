@@ -65,6 +65,34 @@ main_bp = Blueprint('main', __name__, url_prefix='/api')
 # à 100 s ; au-delà, il faudra une tâche détachée
 MAX_QUALITY_BUDGET_S = 45.0
 
+# Mots imposés d'une demande, sur le site public ; levés avec les réglages avancés (`advanced_allowed`)
+PUBLIC_MAX_MUST_WORDS = 50
+PUBLIC_MAX_WISH_WORDS = 500
+PUBLIC_MAX_WISH_DICTIONARIES = 10
+
+
+def advanced_allowed(user) -> bool:
+    """Réglages avancés de génération : tout le monde en local (GENERATION_ADVANCED), un administrateur partout."""
+    return bool(current_app.config.get('GENERATION_ADVANCED') or (user is not None and user.is_admin))
+
+
+def advanced_max_s() -> float:
+    """Temps maximal d'une génération avancée (GENERATION_ADVANCED_MAX_S, voir app.py)."""
+    return float(current_app.config.get('GENERATION_ADVANCED_MAX_S') or 50)
+
+
+def too_many_words(must: int, wish: int = 0, user=None, dictionaries: int = 0):
+    """Le refus d'une demande au-delà des plafonds publics, sinon None (aucun plafond avec les réglages avancés)."""
+    if advanced_allowed(user):
+        return None
+    if must > PUBLIC_MAX_MUST_WORDS or wish > PUBLIC_MAX_WISH_WORDS:
+        return jsonify({"error": f"Au plus {PUBLIC_MAX_MUST_WORDS} mots obligatoires et "
+                                 f"{PUBLIC_MAX_WISH_WORDS} mots souhaités.", "reason": "too_many_words"}), 400
+    if dictionaries > PUBLIC_MAX_WISH_DICTIONARIES:
+        return jsonify({"error": f"Au plus {PUBLIC_MAX_WISH_DICTIONARIES} dictionnaires par grille.",
+                        "reason": "too_many_dictionaries"}), 400
+    return None
+
 # --- FONCTIONS UTILITAIRES ---
 
 def escape_like(value: str) -> str:
@@ -187,7 +215,8 @@ def create_dictionary():
     payload = parse_body(DictionaryCreateRequest)
 
     max_dictionaries = current_app.config['MAX_DICTIONARIES_PER_USER']
-    if len(user.dictionaries) >= max_dictionaries:
+    # L'auteur (réglages avancés) n'a pas de plafond
+    if not advanced_allowed(user) and len(user.dictionaries) >= max_dictionaries:
         return jsonify({'error': f"Limite atteinte : {max_dictionaries} dictionnaires maximum.", 'reason': "dictionary_limit"}), 400
     if Dictionary.query.filter_by(user_id=user.id, name=payload.name).first():
         return jsonify({'error': f"Un dictionnaire nommé '{payload.name}' existe déjà.", 'reason': "dictionary_exists"}), 409
@@ -236,11 +265,13 @@ def get_words_in_dictionary(dict_id):
 @main_bp.route('/dictionaries/<int:dict_id>/words', methods=['POST'])
 @jwt_required()
 def add_word_to_dictionary(dict_id):
-    dictionary = get_owned_dictionary(get_current_user(), dict_id)
+    user = get_current_user()
+    dictionary = get_owned_dictionary(user, dict_id)
     payload = parse_body(WordCreateRequest)
 
     max_words = current_app.config['MAX_WORDS_PER_DICTIONARY']
-    if PersonalWord.query.filter_by(dictionary_id=dictionary.id).count() >= max_words:
+    # L'auteur (réglages avancés) n'a pas de plafond
+    if not advanced_allowed(user) and PersonalWord.query.filter_by(dictionary_id=dictionary.id).count() >= max_words:
         return jsonify({'error': f"Limite atteinte : {max_words} mots maximum par dictionnaire.", 'reason': "word_limit"}), 400
 
     mot_upper = normalize_word(payload.mot)
@@ -322,6 +353,9 @@ def grid_difficulty():
     tient dans aucun layout du format est signalé tout de suite, avec les formats qui l'accueillent.
     """
     payload = parse_body(DifficultyRequest)
+    refusal = too_many_words(len(payload.must_words))
+    if refusal:
+        return refusal
     words = [normalize_word(word) for word in payload.must_words]
     if (payload.geometry or current_app.config['GENERATION_GEOMETRY']) == GEOMETRY_GENERATED:
         return jsonify(generated_difficulty(words, payload.size)), 200
@@ -404,6 +438,15 @@ def better_format(words, fits: dict[str, dict], current_rate: float) -> dict | N
     return {"format": name, "width": fit["width"], "height": fit["height"], "success_rate": rate}
 
 
+@main_bp.route('/grids/reglages-avances', methods=['GET'])
+@jwt_required(optional=True)
+def advanced_settings():
+    """Ce que l'écran de génération peut proposer au visiteur : les réglages avancés, et leur temps maximal."""
+    allowed = advanced_allowed(get_current_user())
+    return jsonify({"advanced": allowed,
+                    "max_budget_s": advanced_max_s() if allowed else None}), 200
+
+
 @main_bp.route('/grids/generate', methods=['POST'])
 @jwt_required(optional=True)
 def generate_grid():
@@ -412,6 +455,12 @@ def generate_grid():
     if not dela_trie: return jsonify({"error": "Dictionnaire principal non disponible.", "reason": "lexicon_unavailable"}), 503
 
     payload = parse_body(GenerateRequest)
+    refusal = too_many_words(len(payload.must_words), len(payload.wish_words), user, len(payload.wish_dictionary_ids))
+    if refusal:
+        return refusal
+    if payload.advanced is not None and not advanced_allowed(user):
+        return jsonify({"error": "Les réglages avancés sont réservés à l'auteur du site.",
+                        "reason": "advanced_disabled"}), 403
     width, height = payload.size.width, payload.size.height
     # Moteur v2 (#210) : une mise en page du catalogue, ou une géométrie sur mesure si la requête ou le serveur le
     # demande
@@ -523,6 +572,15 @@ def prepare_generation(width, height, common_words, dela_trie, payload, wish_wor
     budget = (current_app.config['GENERATION_QUALITY_BUDGET_S'] if orchestrate
               else current_app.config.get('GENERATION_TIME_BUDGET_S', 20))
     generated = geometry == GEOMETRY_GENERATED
+    # Réglages avancés (local seulement, vérifié dans la route) : seuls les champs donnés remplacent ceux du moteur
+    advanced = payload.advanced.model_dump(exclude_none=True) if payload.advanced else {}
+    # Au plus GENERATION_ADVANCED_MAX_S : en production, au-delà, gunicorn couperait la génération
+    if 'time_budget_s' in advanced:
+        budget = min(advanced.pop('time_budget_s'), advanced_max_s())
+    if not generated:
+        # La réparation et le choix de géométrie ne valent que sur mesure (le catalogue garde ses mises en page)
+        for name in ('repair', 'match_geometry', 'match_lengths'):
+            advanced.pop(name, None)
 
     try:
         generator = GridGenerator(
@@ -537,6 +595,7 @@ def prepare_generation(width, height, common_words, dela_trie, payload, wish_wor
             orchestrate=orchestrate,
             geometry=geometry,
             langue=langue_du_site(),
+            **advanced,
         )
     except LayoutNotFoundError:
         formats = available_formats(layouts_dir)

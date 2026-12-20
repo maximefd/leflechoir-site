@@ -21,6 +21,7 @@ import { loadLastGrid, storeLastGrid } from "@/lib/last-grid";
 import { readPreparedLink, type PreparedLink } from "@/lib/grille-api";
 import { wordProblem } from "@/lib/mots-saisis";
 import { mysteryProblem, normalizeMystery } from "@/lib/mystery";
+import { corpsAvance, ReglagesAvances, reglagesIllisibles, useAccesAvance, useReglages } from "@/components/generer/reglages-avances";
 
 /** La grille est là, mais le mot mystère n'a pas pu y être écrit : il manque des lettres (#218). */
 type MysteryError = { error: string; reason: string; missing: string[] };
@@ -162,7 +163,6 @@ function FailureNotice({
 /** Au-delà de trois mots, ou sous 70 % de chances, un mot ajouté arrive souhaité. */
 const MAX_REQUIRED_BY_DEFAULT = 3;
 const REQUIRED_THRESHOLD = 0.7;
-
 /**
  * L'écran de génération.
  *
@@ -214,6 +214,9 @@ export function GridClientLayout() {
   // L'attente est passée et la grille arrivée : « Ta grille est prête. » s'affiche un instant avant la grille
   const [pret, setPret] = useState(false);
   const [mysteryError, setMysteryError] = useState<MysteryError | null>(null);
+  // Réglages avancés : l'auteur connecté, ou tout le monde en local
+  const [reglages, setReglages, resetReglages] = useReglages();
+  const acces = useAccesAvance();
   const resultRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   // Arrivé par un lien préparé : la grille se lance seule, dès que ses mots sont rangés (obligatoires ou souhaités)
@@ -379,7 +382,13 @@ export function GridClientLayout() {
         ),
       );
     if (already.length >= MAX_REQUIRED_BY_DEFAULT) {
-      settle(false);
+      // Tous les mots en attente d'un coup : un par rendu, une longue liste collée enchaînerait des dizaines de
+      // mises à jour (« Maximum update depth exceeded »)
+      setEntries((list) =>
+        list.some((entry) => entry.pending)
+          ? list.map((entry) => (entry.pending ? { ...entry, required: false, pending: false } : entry))
+          : list,
+      );
       return;
     }
     apiFetch("/api/grids/difficulty", {
@@ -397,6 +406,12 @@ export function GridClientLayout() {
   const generate = async (event?: React.FormEvent) => {
     event?.preventDefault();
     if (!size || mysteryHint) return;
+    const illisibles = acces.actif ? reglagesIllisibles(reglages) : [];
+    if (illisibles.length > 0) {
+      setFailure(new ApiError(`Réglages avancés : ${illisibles.map((nom) => `« ${nom} »`).join(", ")} ${illisibles.length > 1 ? "attendent des nombres" : "attend un nombre"}.`,
+        0, { reason: "advanced_invalid" }));
+      return;
+    }
     setIsGenerating(true);
     setFailure(null);
     setGridData(null);
@@ -428,6 +443,7 @@ export function GridClientLayout() {
               wish_words: wished,
               wish_dictionary_ids: dictionaryIds,
               ...(mysteryWord ? { mystery_word: mysteryWord } : {}),
+              ...(acces.actif ? corpsAvance(reglages) : {}),
             },
           },
           (event, payload) => {
@@ -544,7 +560,7 @@ export function GridClientLayout() {
             <h2 className="text-lg font-bold">
               Tes mots <span className="font-normal text-attenue">(facultatif)</span>
             </h2>
-            <WordList entries={entries} onChange={setEntries} disabled={isGenerating} chances={chances} />
+            <WordList entries={entries} onChange={setEntries} disabled={isGenerating} chances={chances} illimite={acces.actif} />
             {fit && fit.impossible?.length > 0 && <FitNotice fit={fit} />}
           </section>
 
@@ -616,9 +632,13 @@ export function GridClientLayout() {
               <BookOpen className="mt-0.5 size-5 shrink-0" aria-hidden />
               <div className="min-w-0 flex-1">
                 <h3 className="text-[17px] font-bold">Puiser dans tes dictionnaires</h3>
-                <DictionaryPicker selected={dictionaryIds} onChange={setDictionaryIds} disabled={isGenerating} />
+                <DictionaryPicker selected={dictionaryIds} onChange={setDictionaryIds} disabled={isGenerating} illimite={acces.actif} />
               </div>
             </div>
+            {acces.actif && (
+              <ReglagesAvances value={reglages} onChange={setReglages} onReset={resetReglages} disabled={isGenerating}
+                maxBudget={acces.maxBudget} />
+            )}
           </section>
 
           <div>

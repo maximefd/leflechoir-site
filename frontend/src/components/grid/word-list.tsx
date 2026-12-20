@@ -20,11 +20,14 @@ type WordListProps = {
   disabled?: boolean;
   /** Les chances de chaque mot, en mots (« Très probable »), par mot en majuscules. */
   chances?: Record<string, string | null>;
+  /** Réglages avancés (l'auteur, ou le local) : pas de plafond, l'API non plus. */
+  illimite?: boolean;
 };
 
 const MAX_WORDS = 20;
 
-export function WordList({ entries, onChange, disabled, chances = {} }: WordListProps) {
+export function WordList({ entries, onChange, disabled, chances = {}, illimite = false }: WordListProps) {
+  const maxWords = illimite ? Infinity : MAX_WORDS;
   const [draft, setDraft] = useState("");
 
   // Ce qui n'est pas entré dans la liste au dernier ajout, et pourquoi
@@ -42,7 +45,7 @@ export function WordList({ entries, onChange, disabled, chances = {} }: WordList
       if (problem) {
         refused.push(word);
         found.push({ word, problem });
-      } else if (entries.length + added.length >= MAX_WORDS) {
+      } else if (entries.length + added.length >= maxWords) {
         found.push({ word, problem: `laissé de côté, la liste s'arrête à ${MAX_WORDS} mots.` });
       } else {
         // Souhaité le temps d'estimer : l'écran décide ensuite s'il peut le rendre obligatoire sans trop
@@ -67,7 +70,7 @@ export function WordList({ entries, onChange, disabled, chances = {} }: WordList
       <div className="flex gap-2">
         <Input
           value={draft}
-          disabled={disabled || (entries.length >= MAX_WORDS && !draft)}
+          disabled={disabled || (entries.length >= maxWords && !draft)}
           placeholder="Un mot, puis Entrée"
           className="h-12 flex-1 text-[17px]"
           onChange={(event) => {

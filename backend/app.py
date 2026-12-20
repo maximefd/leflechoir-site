@@ -323,7 +323,18 @@ def _load_config_from_env() -> dict:
         GENERATION_MAX_CONCURRENT=max(1, int(
             os.environ.get('GENERATION_MAX_CONCURRENT') or DEFAULT_SETTINGS['GENERATION_MAX_CONCURRENT'])),
         GENERATION_LOCK_DIR=os.environ.get('GENERATION_LOCK_DIR') or DEFAULT_SETTINGS['GENERATION_LOCK_DIR'],
+        # Réglages avancés de génération (champ `advanced`) : pour tous en local avec GENERATION_ADVANCED=1 (jamais en
+        # production) ; en ligne, pour les comptes administrateurs seulement (`flask admin grant`)
+        GENERATION_ADVANCED=(app_env != 'production'
+                             and os.environ.get('GENERATION_ADVANCED', '').strip().lower() in ('1', 'true', 'oui')),
+        # Temps maximal d'une génération avancée. En production, gunicorn coupe un worker à GUNICORN_TIMEOUT (60 s par
+        # défaut) : 10 s de marge en dessous, sauf valeur donnée
+        GENERATION_ADVANCED_MAX_S=float(os.environ.get('GENERATION_ADVANCED_MAX_S') or (
+            int(os.environ.get('GUNICORN_TIMEOUT') or 60) - 10 if app_env == 'production' else 3600)),
         API_ENABLED=os.environ.get('API_ENABLED', '').strip().lower() in ('1', 'true', 'oui'),
+        # Local avec réglages avancés : des milliers de mots par demande ne tiennent pas dans 64 Ko
+        **({'MAX_CONTENT_LENGTH': 4 * 1024 * 1024} if app_env != 'production' and os.environ.get(
+            'GENERATION_ADVANCED', '').strip().lower() in ('1', 'true', 'oui') else {}),
         API_RUNNER=os.environ.get('API_RUNNER', '').strip().lower() in ('1', 'true', 'oui'),
         # L'espace « api » commun aux sites (clés, file) : vide, la base de ce site (ADR 0032)
         API_DATABASE_URL=os.environ.get('API_DATABASE_URL', '').strip() or None,

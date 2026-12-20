@@ -16,6 +16,8 @@ if (isDev) {
     "192.168.1.147:3000", // téléphone sur le même Wi-Fi que le Mac
     "*.trycloudflare.com", // tunnel temporaire (make preview-remote)
   ];
+  // Réglages avancés en local : une génération peut durer bien plus que les 30 s du relais /api par défaut
+  nextConfig.experimental = { proxyTimeout: 3_600_000 };
 }
 
 export default function config(phase: string): NextConfig {

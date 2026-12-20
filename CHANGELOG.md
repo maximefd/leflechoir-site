@@ -17,6 +17,7 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
   - « Mes grilles » : textes à jour (« Enregistrer la grille »), et le lien de l'éditeur s'ouvre sans compte ;
   - Générer : format A3 / A4 / A5 dans « Imprimer ta grille », mot mystère coché sans mot signalé, message de taille
     sans redite ;
+  - Générer : une longue liste collée d'un coup range ses mots en une fois (avertissement « Maximum update depth ») ;
   - éditeur : compteur du nom près de 100 caractères, aide de l'étape 1 selon l'avancement (« Continue ta grille ») ;
   - suggestions d'un emplacement vide : les mots les plus courants d'abord, et non AA, AABAM, ABACA… ;
   - Jouer : une grille qui défile de côté (écran de 320 px) le dit ; les jours sans grille du calendrier sont lisibles.
@@ -24,6 +25,15 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
   crampons » (retour de l'auteur).
 
 ### Ajouté
+- **Réglages avancés de génération, pour l'auteur** (demande de l'auteur du 19/12/2026) : connecté à un compte
+  administrateur (`flask admin grant`), l'écran Générer ouvre « Réglages avancés » : temps maximal, patience, qualité,
+  géométrie, fréquence, seed, cases ajoutables, part des montées, candidats par emplacement, seulement ses mots ; et plus
+  de plafond de mots (20 à l'écran, 50 obligatoires et 500 souhaités dans l'API), ni pour ses dictionnaires (5 000 mots
+  par dictionnaire, 20 dictionnaires, 10 cochés par grille). Le temps est borné par
+  `GENERATION_ADVANCED_MAX_S` (en production, `GUNICORN_TIMEOUT` moins 10 s : 50 s par défaut). En local,
+  `GENERATION_ADVANCED=1` les ouvre à tous (jamais en production). `GET /api/grids/reglages-avances` dit à l'écran s'il
+  peut les proposer ; tout autre visiteur reçoit 403 (`advanced_disabled`) ou 400 (`too_many_words`, `too_many_dictionaries`).
+  Un champ du panneau qui n'est pas un nombre est signalé et bloque la génération (il partait vide, sans un mot).
 - PDF des grilles : six teintes (Citron, Corail, Ciel, Lavande, Menthe, Bonbon) pour les styles « En couleurs » et
   « Affiche », choisies à côté du style et gardées sur l'appareil. À l'étape « Mise en page et export », l'aperçu
   montre la page entière telle qu'elle sortira (style, teinte, format) ; la fenêtre « Imprimer » de Générer en montre

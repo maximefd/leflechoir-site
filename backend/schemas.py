@@ -223,13 +223,37 @@ class SensRequest(ApiModel):
 MysteryInput = Annotated[str, StringConstraints(strip_whitespace=True, max_length=40, pattern=MYSTERY_INPUT_PATTERN)]
 
 
+class AdvancedGeneration(ApiModel):
+    """Réglages avancés de l'auteur, en local seulement (GENERATION_ADVANCED, jamais en production).
+
+    Chaque champ absent garde le réglage habituel du moteur (GridGenerator).
+    """
+    # Temps maximal de calcul, sans le plafond de 45 s du site public (pas de gunicorn ni de Cloudflare en local)
+    time_budget_s: Annotated[float, Field(ge=1, le=3600)] | None = None
+    # Arrêt anticipé quand la meilleure grille ne change plus ; 0 : tout le budget est utilisé
+    patience_s: Annotated[float, Field(ge=0, le=3600)] | None = None
+    # Sur mesure : cases définitions que le solveur peut ajouter pour débloquer ou placer un mot souhaité
+    repair: Annotated[int, Field(ge=0, le=20)] | None = None
+    # Sur mesure : choisir la géométrie qui accueille le mieux les longueurs des mots de l'auteur
+    match_geometry: StrictBool | None = None
+    match_lengths: Annotated[float, Field(ge=0, le=1)] | None = None
+    # Part des essais qui repartent de la meilleure grille pour poser un mot souhaité de plus
+    climb_share: Annotated[float, Field(ge=0, le=1)] | None = None
+    # Candidats essayés par emplacement (None : réglage du solveur)
+    max_candidates: Annotated[int, Field(ge=1, le=5000)] | None = None
+
+
 class GenerateRequest(ApiModel):
     size: GridSize = Field(default_factory=GridSize)
+    # Local seulement (AdvancedGeneration) : refusé avec `reason` « advanced_disabled » ailleurs
+    advanced: AdvancedGeneration | None = None
     seed: Annotated[int, Field(ge=0, le=MAX_SEED)] | None = None
     use_global: StrictBool = True
     # Plafonds de garde uniquement : la vraie limite est le layout, vérifiée avant de résoudre (ADR 0007)
-    must_words: Annotated[list[GridWord], Field(max_length=50)] = Field(default_factory=list)
-    wish_words: Annotated[list[GridWord], Field(max_length=500)] = Field(default_factory=list)
+    # Plafonds publics (PUBLIC_MAX_MUST_WORDS, PUBLIC_MAX_WISH_WORDS) vérifiés dans la route, levés en local
+    # (GENERATION_ADVANCED) ; ceux-ci ne servent qu'à borner un corps démesuré
+    must_words: Annotated[list[GridWord], Field(max_length=10_000)] = Field(default_factory=list)
+    wish_words: Annotated[list[GridWord], Field(max_length=10_000)] = Field(default_factory=list)
     # Réglage de moteur, désactivé par défaut : trier les candidats par fréquence donne des mots
     # plus courants mais fait échouer les plus grandes grilles plus souvent (mesures dans
     # backend/benchmarks/README.md). `None` : réglage du solveur.
@@ -245,7 +269,8 @@ class GenerateRequest(ApiModel):
     geometry: Literal["catalogue", "sur_mesure"] | None = None
     # Dictionnaires thématiques de l'auteur, versés au pool « souhaité » (ADR 0007). Plafond de
     # garde ; l'appartenance est vérifiée dans la route, qui répond 404 pour tout autre dictionnaire.
-    wish_dictionary_ids: Annotated[list[Annotated[int, Field(ge=1)]], Field(max_length=10)] = Field(
+    # (10 au plus sur le site public, PUBLIC_MAX_WISH_DICTIONARIES vérifié dans la route ; sans plafond pour l'auteur)
+    wish_dictionary_ids: Annotated[list[Annotated[int, Field(ge=1)]], Field(max_length=1000)] = Field(
         default_factory=list)
     # Mot mystère (#218) : ses lettres sont numérotées dans la grille produite. Il ne change rien à la génération.
     mystery_word: MysteryInput | None = None
@@ -424,7 +449,8 @@ class SlotRef(ApiModel):
 
 class DifficultyRequest(ApiModel):
     """Estimation de la difficulté d'une demande, sans générer : appelée à chaque frappe."""
-    must_words: Annotated[list[GridWord], Field(max_length=50)] = Field(default_factory=list)
+    # Plafond public (PUBLIC_MAX_MUST_WORDS) vérifié dans la route, levé en local (GENERATION_ADVANCED)
+    must_words: Annotated[list[GridWord], Field(max_length=10_000)] = Field(default_factory=list)
     # Facultatif : sans taille choisie, l'estimation agrège tous les formats
     size: GridSize | None = None
     # Sur mesure (#210), les taux du catalogue ne valent pas : l'estimation répond « pas encore mesuré »

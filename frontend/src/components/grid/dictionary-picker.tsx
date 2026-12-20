@@ -17,9 +17,12 @@ type DictionaryPickerProps = {
   selected: number[];
   onChange: (ids: number[]) => void;
   disabled?: boolean;
+  /** Réglages avancés (l'auteur, ou le local) : pas de plafond, l'API non plus. */
+  illimite?: boolean;
 };
 
-export function DictionaryPicker({ selected, onChange, disabled }: DictionaryPickerProps) {
+export function DictionaryPicker({ selected, onChange, disabled, illimite = false }: DictionaryPickerProps) {
+  const max = illimite ? Infinity : MAX_DICTIONARIES;
   const { isAuthenticated } = useAuth();
   const { data: all, isLoading, error } = useQuery<Dictionary[], Error>({
     queryKey: ["dictionaries"],
@@ -68,7 +71,7 @@ export function DictionaryPicker({ selected, onChange, disabled }: DictionaryPic
             variant="outline"
             pressed={selected.includes(dictionary.id)}
             onPressedChange={() => toggle(dictionary.id)}
-            disabled={disabled || (!selected.includes(dictionary.id) && selected.length >= MAX_DICTIONARIES)}
+            disabled={disabled || (!selected.includes(dictionary.id) && selected.length >= max)}
             aria-label={`Utiliser le dictionnaire ${dictionary.name}`}
             // Coché = sauge et bord encre (charte B7) : le gris du réglage par défaut ne se distingue pas d'un bouton inactif
             className="data-[state=on]:border-encre data-[state=on]:bg-sauge data-[state=on]:font-semibold data-[state=on]:text-encre"
@@ -81,7 +84,7 @@ export function DictionaryPicker({ selected, onChange, disabled }: DictionaryPic
         {selected.length === 0
           ? "Aucun dictionnaire coché : la grille n'utilisera que tes mots saisis et le lexique commun."
           : "Leurs mots sont placés s'ils rentrent, sans jamais faire échouer la grille."}{" "}
-        {selected.length >= MAX_DICTIONARIES && `Maximum de ${MAX_DICTIONARIES} atteint.`}
+        {selected.length >= max && `Maximum de ${MAX_DICTIONARIES} atteint.`}
       </p>
     </div>
   );
