@@ -18,6 +18,14 @@ export type Nouveaute = {
 
 export const NOUVEAUTES: Nouveaute[] = [
   {
+    // À dater du jour de la mise en ligne
+    date: "2026-12-20",
+    etiquette: "Nouveau",
+    texte:
+      "Tes grilles imprimées prennent des couleurs : six teintes au choix, en style « En couleurs » ou « Affiche », et tu vois la page entière avant de télécharger le PDF.",
+    lien: { href: "/creer", texte: "Créer une grille" },
+  },
+  {
     // À dater du jour de la livraison de la grande mise à jour
     date: "2026-12-15",
     etiquette: "Nouveau",

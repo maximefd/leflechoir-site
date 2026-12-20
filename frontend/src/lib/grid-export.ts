@@ -26,11 +26,10 @@ const PAGES: Record<PageFormat, { width: number; height: number; margin: number 
 const TITLE_FONT = "ArchivoTitre";
 
 /** Charte B7 (maquette S-Editeur-Etape3, « le vrai PDF ») : fond blanc, filet jaune en haut, logo discret en bas */
+/** Le jaune du logo : la marque ne change pas avec la teinte */
 const JAUNE = "#ffe14a";
 const ENCRE = "#17150f";
 const ATTENUE = "#555046";
-const SAUGE = "#e6eee2";
-const SAUGE_FONCE = "#c9d8c0";
 
 /**
  * Le style du PDF, choisi à l'impression (choix de l'auteur, 15/12/2026, parmi six maquettes) : « En couleurs » par
@@ -38,12 +37,35 @@ const SAUGE_FONCE = "#c9d8c0";
  * (`GridSvg.definitionFill`).
  */
 export type PdfStyle = "couleurs" | "affiche";
-export const PDF_STYLES: { id: PdfStyle; label: string; hint: string; definition: string }[] = [
-  { id: "couleurs", label: "En couleurs", hint: "Bandeau vert sauge et logo", definition: SAUGE },
-  { id: "affiche", label: "Affiche", hint: "Toute la page en jaune", definition: SAUGE },
+export const PDF_STYLES: { id: PdfStyle; label: string; hint: string }[] = [
+  { id: "couleurs", label: "En couleurs", hint: "Bandeau, pied de page et logo" },
+  { id: "affiche", label: "Affiche", hint: "Toute la page en couleur" },
 ];
 export const DEFAULT_PDF_STYLE: PdfStyle = "couleurs";
-export const definitionFillOf = (style: PdfStyle) => PDF_STYLES.find((entry) => entry.id === style)?.definition;
+
+/**
+ * La teinte du PDF, dans les deux styles (choix de l'auteur, 20/12/2026) : `accent` colore le filet et la pastille
+ * « Solution » (En couleurs) ou toute la page (Affiche) ; `clair` le bandeau, le pied et les cases définitions ;
+ * `ombre` l'ombre de la grille en couleurs (l'affiche garde son ombre noire). Citron est la teinte d'origine.
+ */
+export type PdfTeinte = "citron" | "corail" | "ciel" | "lavande" | "menthe" | "bonbon";
+export type Teinte = { id: PdfTeinte; label: string; accent: string; clair: string; ombre: string };
+export const PDF_TEINTES: Teinte[] = [
+  { id: "citron", label: "Citron", accent: "#ffe14a", clair: "#e6eee2", ombre: "#c9d8c0" },
+  { id: "corail", label: "Corail", accent: "#ff8a6b", clair: "#ffe4da", ombre: "#f4b9a5" },
+  { id: "ciel", label: "Ciel", accent: "#78c3f0", clair: "#e0f0fb", ombre: "#b3d8f0" },
+  { id: "lavande", label: "Lavande", accent: "#b8a2f2", clair: "#ece6fc", ombre: "#cfc1f4" },
+  { id: "menthe", label: "Menthe", accent: "#5fd3a2", clair: "#dcf5e9", ombre: "#a6e2c7" },
+  { id: "bonbon", label: "Bonbon", accent: "#ff9bcd", clair: "#ffe6f2", ombre: "#f5bcd8" },
+];
+export const DEFAULT_PDF_TEINTE: PdfTeinte = "citron";
+export const teinteOf = (id: PdfTeinte): Teinte => PDF_TEINTES.find((entry) => entry.id === id) ?? PDF_TEINTES[0];
+
+/** L'allure du PDF : un style et une teinte */
+export type PdfLook = { style: PdfStyle; teinte: PdfTeinte };
+export const DEFAULT_PDF_LOOK: PdfLook = { style: DEFAULT_PDF_STYLE, teinte: DEFAULT_PDF_TEINTE };
+/** Le fond des cases définitions, passé au dessin de la grille (`GridSvg.definitionFill`) */
+export const definitionFillOf = (look: PdfLook) => teinteOf(look.teinte).clair;
 /** La solution sert à vérifier des lettres : aux trois cinquièmes de la page, elle épargne l'encre */
 const SOLUTION_SHARE = 0.6;
 
@@ -99,23 +121,51 @@ export function safeFilename(name: string, extension: string) {
   return `${base || "grille"}.${extension}`;
 }
 
-type Page = { width: number; height: number; margin: number };
+export type Page = { width: number; height: number; margin: number };
+export const pageOf = (format: PageFormat): Page => PAGES[format];
 
 /** Ce qui grandit avec la page : le filet, le titre et le pied d'une A3 ne sont pas ceux d'une A5 */
-const echelleDe = (page: Page) => page.width / A4.width;
+export const echelleDe = (page: Page) => page.width / A4.width;
+
+/** La hauteur du bandeau (En couleurs) : le haut de la page jusque sous le sous-titre */
+export const bandeauDe = (page: Page) => page.margin + 62 * echelleDe(page);
+/** L'ordonnée où la grille peut commencer, sous le haut de la page */
+export const hautDe = (page: Page, style: PdfStyle) =>
+  style === "couleurs" ? bandeauDe(page) + 22 * echelleDe(page) : page.margin + 100 * echelleDe(page);
+/** La ligne de base du pied de page */
+export const piedDe = (page: Page) => page.height - page.margin * 0.75;
+/** L'ordonnée au-dessus de laquelle tout doit tenir */
+export const basDe = (page: Page) => piedDe(page) - 26 * echelleDe(page);
+
+/**
+ * La place de la grille sur la page : centrée, à la plus grande taille qui tienne, `share` de cette taille pour la
+ * solution. `ratio` est la hauteur du dessin sur sa largeur. Partagé avec l'aperçu de l'étape 3 (pdf-page-preview.tsx),
+ * qui montre ainsi la grille exactement où le PDF la pose.
+ */
+export function placeDeLaGrille(page: Page, style: PdfStyle, ratio: number, share = 1) {
+  const top = hautDe(page, style);
+  const bottom = basDe(page);
+  // L'ombre de la grille dépasse de quelques points : on lui garde la place
+  const shadow = (style === "couleurs" ? 7 : 10) * echelleDe(page);
+  const usable = page.width - page.margin * 2;
+  const width = Math.min(usable - shadow * 2, (bottom - top - shadow * 2) / ratio) * share;
+  return { x: page.margin + (usable - width) / 2, top, width, height: width * ratio, shadow };
+}
 
 /**
  * Le haut de la page, avec le titre (libre : le nom de la grille) et le sous-titre. En couleurs : un bandeau sauge sous
  * un filet jaune, le logo à droite, le sous-titre dans une pastille (jaune pour « Solution »). Affiche : la page entière
  * en jaune. Rend l'ordonnée où la grille peut commencer.
  */
-function drawHeader(pdf: jsPDF, page: Page, style: PdfStyle, title: string, subtitle?: string) {
+function drawHeader(pdf: jsPDF, page: Page, look: PdfLook, title: string, subtitle?: string) {
   const k = echelleDe(page);
+  const { style } = look;
+  const teinte = teinteOf(look.teinte);
   if (style === "couleurs") {
-    const band = page.margin + 62 * k;
-    pdf.setFillColor(SAUGE);
+    const band = bandeauDe(page);
+    pdf.setFillColor(teinte.clair);
     pdf.rect(0, 0, page.width, band, "F");
-    pdf.setFillColor(JAUNE);
+    pdf.setFillColor(teinte.accent);
     pdf.rect(0, 0, page.width, 7 * k, "F");
     const logo = 40 * k;
     drawLogo(pdf, page.width - page.margin - logo, page.margin - 8 * k, logo);
@@ -127,17 +177,17 @@ function drawHeader(pdf: jsPDF, page: Page, style: PdfStyle, title: string, subt
       pdf.setFont(GRID_FONT, "bold");
       pdf.setFontSize(10.5 * k);
       const width = pdf.getTextWidth(subtitle) + 16 * k;
-      pdf.setFillColor(subtitle === "Solution" ? JAUNE : "#ffffff");
+      pdf.setFillColor(subtitle === "Solution" ? teinte.accent : "#ffffff");
       pdf.roundedRect(page.margin, y - 11 * k, width, 16 * k, 8 * k, 8 * k, "F");
       pdf.text(subtitle, page.margin + 8 * k, y);
     }
     pdf.setTextColor(0);
-    return band + 22 * k;
+    return hautDe(page, style);
   }
 
-  // Affiche : toute la page en jaune, un très grand titre souligné d'un trait épais, le sous-titre en pastille noire
+  // Affiche : toute la page en couleur, un très grand titre souligné d'un trait épais, le sous-titre en pastille noire
   const m = page.margin;
-  pdf.setFillColor(JAUNE);
+  pdf.setFillColor(teinte.accent);
   pdf.rect(0, 0, page.width, page.height, "F");
   pdf.setTextColor(ENCRE);
   pdf.text(fitTitle(pdf, title, page.width - m * 2 + 3 * k, 44 * k, 24 * k), m - 3 * k, m + 30 * k);
@@ -152,13 +202,13 @@ function drawHeader(pdf: jsPDF, page: Page, style: PdfStyle, title: string, subt
     const width = pdf.getTextWidth(subtitle) + 16 * k;
     pdf.setFillColor(ENCRE);
     pdf.roundedRect(m, y - 11 * k, width, 16 * k, 8 * k, 8 * k, "F");
-    pdf.setTextColor(JAUNE);
+    pdf.setTextColor(teinte.accent);
     pdf.text(subtitle, m + 8 * k, y);
   }
   drawLogo(pdf, page.width - m - 34 * k, m + 52 * k, 34 * k);
   pdf.setTextColor(0);
   pdf.setDrawColor(0);
-  return m + 100 * k;
+  return hautDe(page, style);
 }
 
 /**
@@ -199,17 +249,19 @@ function drawLogo(pdf: jsPDF, x: number, y: number, size: number) {
  * photocopie : une grille imprimée passe dans des dizaines de mains, accord de l'auteur du 08/10/2026), le numéro de
  * page à droite. Rend l'ordonnée au-dessus de laquelle tout doit tenir.
  */
-function drawFooter(pdf: jsPDF, page: Page, style: PdfStyle, numero: number) {
+function drawFooter(pdf: jsPDF, page: Page, look: PdfLook, numero: number) {
   const k = echelleDe(page);
-  const y = page.height - page.margin * 0.75;
-  // En couleurs, le pied répond au bandeau : une bande sauge, bordée de jaune
+  const { style } = look;
+  const teinte = teinteOf(look.teinte);
+  const y = piedDe(page);
+  // En couleurs, le pied répond au bandeau : une bande claire, bordée de la couleur vive
   if (style === "couleurs") {
-    pdf.setFillColor(SAUGE);
+    pdf.setFillColor(teinte.clair);
     pdf.rect(0, y - 16 * k, page.width, page.height - y + 16 * k, "F");
-    pdf.setFillColor(JAUNE);
+    pdf.setFillColor(teinte.accent);
     pdf.rect(0, page.height - 4 * k, page.width, 4 * k, "F");
   }
-  pdf.setDrawColor(style === "couleurs" ? SAUGE : ENCRE);
+  pdf.setDrawColor(style === "couleurs" ? teinte.clair : ENCRE);
   pdf.setLineWidth(0.75 * k);
   pdf.line(page.margin, y - 14 * k, page.width - page.margin, y - 14 * k);
   pdf.setLineWidth(1);
@@ -228,14 +280,14 @@ function drawFooter(pdf: jsPDF, page: Page, style: PdfStyle, numero: number) {
   pdf.text(`Page ${numero}`, page.width - page.margin, y, { align: "right" });
   pdf.setTextColor(0);
   pdf.setDrawColor(0);
-  return y - 14 * k - 12 * k;
+  return basDe(page);
 }
 
 /** Une page de grille : l'habillage, puis la grille centrée, à la plus grande taille qui tienne */
 async function drawPage(
   pdf: jsPDF,
   svg: SVGSVGElement,
-  style: PdfStyle,
+  look: PdfLook,
   title: string,
   subtitle: string | undefined,
   numero: number,
@@ -244,20 +296,19 @@ async function drawPage(
 ) {
   const viewBox = svg.viewBox.baseVal;
   const ratio = viewBox.height / viewBox.width;
-  const top = drawHeader(pdf, page, style, title, subtitle);
-  const bottom = drawFooter(pdf, page, style, numero);
-  // L'ombre de la grille dépasse de quelques points : on lui garde la place
-  const shadow = (style === "couleurs" ? 7 : 10) * echelleDe(page);
-  const usable = page.width - page.margin * 2;
-  const width = Math.min(usable - shadow * 2, (bottom - top - shadow * 2) / ratio) * share;
-  const x = page.margin + (usable - width) / 2;
-  if (shadow) {
-    // Une ombre décalée, sauge ou noire franche : la grille posée sur la page comme une carte
-    pdf.setFillColor(style === "couleurs" ? SAUGE_FONCE : ENCRE);
-    pdf.rect(x + shadow, top + shadow, width, width * ratio, "F");
-  }
-  await svg2pdf(svg, pdf, { x, y: top, width, height: width * ratio });
+  drawHeader(pdf, page, look, title, subtitle);
+  drawFooter(pdf, page, look, numero);
+  const { x, top, width, height, shadow } = placeDeLaGrille(page, look.style, ratio, share);
+  // Une ombre décalée, teintée ou noire franche : la grille posée sur la page comme une carte. Sous la grille seule :
+  // au-dessus, la rangée du mot mystère reste sur le fond de la page (elle cachait son titre et sa définition)
+  const gridTop = (gridTopOf(svg) * width) / viewBox.width;
+  pdf.setFillColor(look.style === "couleurs" ? teinteOf(look.teinte).ombre : ENCRE);
+  pdf.rect(x + shadow, top + gridTop + shadow, width, height - gridTop, "F");
+  await svg2pdf(svg, pdf, { x, y: top, width, height });
 }
+
+/** Où commence la grille dans son dessin, sous la rangée du mot mystère (`data-grid-top` de GridSvg) */
+export const gridTopOf = (svg: SVGSVGElement) => Number(svg.dataset.gridTop ?? 0) || 0;
 
 /**
  * Écrit le PDF. `blank` et `solution` sont les SVG déjà rendus par la page ; la solution est
@@ -269,15 +320,15 @@ export async function exportPdf(
   solution: SVGSVGElement | null,
   format: PageFormat = "a4",
   subtitle?: string,
-  style: PdfStyle = DEFAULT_PDF_STYLE,
+  look: PdfLook = DEFAULT_PDF_LOOK,
 ) {
   const pdf = new jsPDF({ unit: "pt", format, orientation: "portrait" });
   await embedFont(pdf);
 
-  await drawPage(pdf, blank, style, name, subtitle, 1, PAGES[format]);
+  await drawPage(pdf, blank, look, name, subtitle, 1, PAGES[format]);
   if (solution) {
     pdf.addPage();
-    await drawPage(pdf, solution, style, name, "Solution", 2, PAGES[format], SOLUTION_SHARE);
+    await drawPage(pdf, solution, look, name, "Solution", 2, PAGES[format], SOLUTION_SHARE);
   }
   pdf.save(safeFilename(name, "pdf"));
   trackPdfExport();
@@ -302,16 +353,17 @@ export async function exportCrosswordPdf(
   solution: SVGSVGElement | null,
   sections: CrosswordPrintSection[],
   subtitle?: string,
-  style: PdfStyle = DEFAULT_PDF_STYLE,
+  look: PdfLook = DEFAULT_PDF_LOOK,
 ) {
   const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
   await embedFont(pdf);
   const page = PAGES.a4;
+  const teinte = teinteOf(look.teinte);
 
   const usableWidth = A4.width - MARGIN * 2;
-  const top = drawHeader(pdf, page, style, name, subtitle);
+  const top = drawHeader(pdf, page, look, name, subtitle);
   let numero = 1;
-  const bottom = drawFooter(pdf, page, style, numero);
+  const bottom = drawFooter(pdf, page, look, numero);
   const viewBox = blank.viewBox.baseVal;
   const ratio = viewBox.height / viewBox.width;
   const gridWidth = Math.min(usableWidth, ((bottom - top) * CROSSWORD_GRID_SHARE) / ratio);
@@ -325,12 +377,12 @@ export async function exportCrosswordPdf(
   const newPage = () => {
     pdf.addPage();
     numero += 1;
-    // La suite des définitions garde le fond du style : page jaune pour l'affiche, filet sauge et jaune sinon
-    pdf.setFillColor(style === "affiche" ? JAUNE : SAUGE);
-    pdf.rect(0, 0, page.width, style === "affiche" ? page.height : 18, "F");
-    pdf.setFillColor(JAUNE);
+    // La suite des définitions garde le fond du style : page en couleur pour l'affiche, filet clair et vif sinon
+    pdf.setFillColor(look.style === "affiche" ? teinte.accent : teinte.clair);
+    pdf.rect(0, 0, page.width, look.style === "affiche" ? page.height : 18, "F");
+    pdf.setFillColor(teinte.accent);
     pdf.rect(0, 0, page.width, 7, "F");
-    drawFooter(pdf, page, style, numero);
+    drawFooter(pdf, page, look, numero);
     y = MARGIN + CLUE_SIZE;
   };
 
@@ -366,7 +418,7 @@ export async function exportCrosswordPdf(
 
   if (solution) {
     pdf.addPage();
-    await drawPage(pdf, solution, style, name, "Solution", numero + 1, PAGES.a4, SOLUTION_SHARE);
+    await drawPage(pdf, solution, look, name, "Solution", numero + 1, PAGES.a4, SOLUTION_SHARE);
   }
   pdf.save(safeFilename(name, "pdf"));
   trackPdfExport();

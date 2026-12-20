@@ -63,7 +63,8 @@ import { cellsOfEntry, crosswordEntries, crosswordLines, lineText, whereIs, word
 const NEXT_STEP: Partial<Record<TutorialStep, TutorialStep>> = { 1: 2, 2: 3, 3: 4, 6: 7 };
 import type { GridData } from "@/components/grid/grid-display";
 import { definitionFillOf, exportCrosswordPdf, exportJson, exportPdf, type PageFormat } from "@/lib/grid-export";
-import { PdfStyleChoice, usePdfStyle } from "@/components/grid/pdf-style-choice";
+import { PdfStyleChoice, usePdfLook } from "@/components/grid/pdf-style-choice";
+import { PdfPagePreview } from "@/components/grid/pdf-page-preview";
 import { placerChamp, SaisieGrille } from "@/components/grid/saisie-grille";
 import { SensMention, SensTexte, useSensDesMots } from "@/components/sens/sens-des-mots";
 import { AuthLink } from "@/components/auth/auth-link";
@@ -554,7 +555,7 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
   // Le format du PDF (étape 3) : A4 par défaut
   const [pageFormat, setPageFormat] = useState<PageFormat>("a4");
   // Le style du PDF (« En couleurs » par défaut, « Affiche »), gardé sur l'appareil
-  const [pdfStyle, setPdfStyle] = usePdfStyle();
+  const [pdfLook, setPdfLook] = usePdfLook();
   // Sans compte, le PDF demandé (avec ou sans solution) attend la réponse à l'invitation
   const [pdfInvite, setPdfInvite] = useState<boolean | null>(null);
   const applyMysteryGrid = (grid: GridData) => {
@@ -1049,9 +1050,9 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
           title,
           lines: lines.map((line) => ({ label: line.label, text: lineText(line, definitions) })),
         }));
-        await exportCrosswordPdf(data.name, blank, withSolution ? svgOf(solutionRef.current) : null, sections, sousTitre, pdfStyle);
+        await exportCrosswordPdf(data.name, blank, withSolution ? svgOf(solutionRef.current) : null, sections, sousTitre, pdfLook);
       } else {
-        await exportPdf(data.name, blank, withSolution ? svgOf(solutionRef.current) : null, pageFormat, sousTitre, pdfStyle);
+        await exportPdf(data.name, blank, withSolution ? svgOf(solutionRef.current) : null, pageFormat, sousTitre, pdfLook);
       }
     } catch (exportError) {
       toast.error(exportError instanceof Error ? exportError.message : "L'export a échoué.");
@@ -1388,15 +1389,18 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
                 onSelectCell={mode === "lettres" ? selectCell : mode === "definitions" ? selectWordAt : undefined}
               />
             ) : mode === "apercu" ? (
-              <GridSvg
-                grid={content}
-                variant="vierge"
-                definitions={definitions}
-                boldDefinitions={bold}
-                italicDefinitions={italic}
-                className={FITS_SCREEN}
-                mysteryPick={content.mystery ? mysteryPick : undefined}
-              />
+              // Étape 3 : la page entière, telle que le PDF la sortira (style, teinte, format)
+              <PdfPagePreview format={pageFormat} look={pdfLook} title={data.name} subtitle={sousTitre} className={FITS_SCREEN}>
+                <GridSvg
+                  grid={content}
+                  variant="vierge"
+                  definitions={definitions}
+                  boldDefinitions={bold}
+                  italicDefinitions={italic}
+                  definitionFill={definitionFillOf(pdfLook)}
+                  mysteryPick={content.mystery ? mysteryPick : undefined}
+                />
+              </PdfPagePreview>
             ) : mode === "lettres" ? (
               <GridSvg
                 grid={content}
@@ -1548,7 +1552,7 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
                 definitions={definitions}
                 boldDefinitions={bold}
                 italicDefinitions={italic}
-                definitionFill={definitionFillOf(pdfStyle)}
+                definitionFill={definitionFillOf(pdfLook)}
               />
             )}
           </div>
@@ -1556,7 +1560,7 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
             {isCrossword ? (
               <CrosswordSvg grid={content} variant="solution" />
             ) : (
-              <GridSvg grid={content} variant="solution" definitionFill={definitionFillOf(pdfStyle)} />
+              <GridSvg grid={content} variant="solution" definitionFill={definitionFillOf(pdfLook)} />
             )}
           </div>
         </div>
@@ -1870,13 +1874,13 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
               {isCrossword && (
                 <div className="rounded-[20px] border-[1.5px] border-trait p-5">
                   <h2 className="mb-3 text-[17px] font-bold">Mise en page</h2>
-                  <PdfStyleChoice value={pdfStyle} onChange={setPdfStyle} />
+                  <PdfStyleChoice value={pdfLook} onChange={setPdfLook} />
                 </div>
               )}
               {!isCrossword && (
               <div className="rounded-[20px] border-[1.5px] border-trait p-5">
                 <h2 className="mb-3 text-[17px] font-bold">Mise en page</h2>
-                <PdfStyleChoice value={pdfStyle} onChange={setPdfStyle} />
+                <PdfStyleChoice value={pdfLook} onChange={setPdfLook} />
                 <p className="mt-3 text-sm font-medium" id="format-pdf">Format</p>
                 <div role="radiogroup" aria-labelledby="format-pdf" className="mt-2 flex gap-2">
                   {(["a3", "a4", "a5"] as const).map((format) => (

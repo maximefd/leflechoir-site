@@ -163,8 +163,9 @@ export const clueKey = (clue: Pick<Clue, "x" | "y" | "direction">) =>
  */
 const NUMBER_SIZE = CELL * 0.24;
 const MYSTERY_GAP = 36;
-const MYSTERY_TITLE = 28;
-/** La définition du mot mystère : en italique sous le titre, trois lignes au plus (même disposition que `grid_render.py`). */
+/** Ce qui coiffe la rangée quand le mot mystère n'a pas de définition */
+const MYSTERY_LABEL = "Mot mystère";
+/** La définition du mot mystère, inclinée au-dessus de la rangée, trois lignes au plus (le rendu de l'API, `grid_render.py`, garde l'ancien titre). */
 const MYSTERY_CLUE_SIZE = 22;
 const MYSTERY_CLUE_LINE = 1.3;
 const MYSTERY_CLUE_LINES = 3;
@@ -467,11 +468,13 @@ export function GridSvg({
     .filter((cell) => letterCells.has(`${cell.x}-${cell.y}`));
   const numberedKeys = new Set(numbered.map((cell) => `${cell.x}-${cell.y}`));
   const row = mystery ? mysteryLayout(mystery.word, grid.width * CELL) : null;
-  const clueLines = mystery?.clue ? mysteryClueLines(mystery.clue, grid.width * CELL) : [];
+  // Au-dessus de la rangée, sa définition seule ; sans définition, « Mot mystère » écrit comme une définition (choix de
+  // l'auteur, 20/12/2026 : le titre en capitales est de trop quand la définition dit déjà ce qu'on cherche)
+  const clueLines = mystery?.clue ? mysteryClueLines(mystery.clue, grid.width * CELL) : [MYSTERY_LABEL];
   const clueHeight = clueLines.length * MYSTERY_CLUE_SIZE * MYSTERY_CLUE_LINE;
-  const rowTop = MYSTERY_TITLE * 1.4 + clueHeight;
+  const rowTop = clueHeight + MYSTERY_CLUE_SIZE * 0.4;
   // La hauteur de la rangée : la grille est dessinée d'autant plus bas
-  const extra = row ? MYSTERY_GAP + MYSTERY_TITLE * 1.4 + clueHeight + row.height : 0;
+  const extra = row ? MYSTERY_GAP + rowTop + row.height : 0;
 
   const pickable = new Set(mysteryPick?.candidates ?? []);
 
@@ -497,6 +500,8 @@ export function GridSvg({
   return (
     <svg
       viewBox={`${-BORDER / 2} ${-BORDER / 2} ${grid.width * CELL + BORDER} ${grid.height * CELL + extra + BORDER}`}
+      // Où commence la grille sous la rangée du mot mystère : le PDF n'ombre que la grille (grid-export.ts)
+      data-grid-top={extra}
       className={className}
       // Une grille qu'on touche : pas de zoom au double toucher (toucher deux fois une case change de sens)
       style={
@@ -512,33 +517,28 @@ export function GridSvg({
       {/* La rangée du mot mystère, au-dessus de la grille (#220) : vide à remplir, ou écrite sur la page solution */}
       {mystery && row && (
         <g data-mystery-row="">
-          <text
-            x={(grid.width * CELL) / 2}
-            y={MYSTERY_TITLE}
-            textAnchor="middle"
-            fontSize={MYSTERY_TITLE}
-            fontWeight="700"
-            fontFamily={GRID_FONT}
-            fill={PAPER.letter}
-          >
-            MOT MYSTÈRE
-          </text>
-          {clueLines.map((line, index) => (
-            <text
-              key={`definition-${index}`}
-              x={(grid.width * CELL) / 2}
-              y={MYSTERY_TITLE * 1.4 + (index + 1) * MYSTERY_CLUE_SIZE * MYSTERY_CLUE_LINE - MYSTERY_CLUE_SIZE * 0.3}
-              textAnchor="middle"
-              fontSize={MYSTERY_CLUE_SIZE}
-              fontStyle="italic"
-              fontWeight="400"
-              fontFamily={GRID_FONT}
-              fill={PAPER.letter}
-              data-mystery-clue=""
-            >
-              {line}
-            </text>
-          ))}
+          {clueLines.map((line, index) => {
+            const x = (grid.width * CELL) / 2;
+            const y = (index + 1) * MYSTERY_CLUE_SIZE * MYSTERY_CLUE_LINE - MYSTERY_CLUE_SIZE * 0.3;
+            return (
+              <text
+                key={`definition-${index}`}
+                x={x}
+                y={y}
+                textAnchor="middle"
+                fontSize={MYSTERY_CLUE_SIZE}
+                fontWeight="400"
+                fontFamily={GRID_FONT}
+                fill={PAPER.letter}
+                // Inclinée plutôt qu'en italique, comme les définitions : le PDF n'embarque pas d'italique, et sans
+                // cela il retombait sur une serif (Times)
+                transform={`translate(${x} ${y}) skewX(-9) translate(${-x} ${-y})`}
+                data-mystery-clue={mystery.clue ? "" : undefined}
+              >
+                {line}
+              </text>
+            );
+          })}
           {row.boxes.map((box) => {
             // Une grille à jouer : la rangée montre ce que le joueur a écrit, pas la solution
             const letter = mysteryLetters

@@ -5,6 +5,10 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 ## [Non publié]
 
 ### Ajouté
+- PDF des grilles : six teintes (Citron, Corail, Ciel, Lavande, Menthe, Bonbon) pour les styles « En couleurs » et
+  « Affiche », choisies à côté du style et gardées sur l'appareil. À l'étape « Mise en page et export », l'aperçu
+  montre la page entière telle qu'elle sortira (style, teinte, format) ; la fenêtre « Imprimer » de Générer en montre
+  une vignette (choix de l'auteur, 20/12/2026) ; une ligne l'annonce dans « Quoi de neuf ? » (accueil et page).
 - Grilles du jour en avant-première pour l'administrateur : il joue une grille à venir sous un bandeau qui le lui
   rappelle, et le poste de pilotage liste les grilles à paraître. Les visiteurs voient toujours « Cette grille
   paraîtra le … » (`GET /api/admin/moi`, ADR 0026 révisée).
@@ -13,6 +17,10 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
   dans son récap.
 
 ### Corrigé
+- PDF d'une grille à mot mystère : l'ombre de la grille couvrait aussi la rangée du mot mystère (en « Affiche », un
+  bloc noir coupait le titre et cachait la définition). Elle reste sous la grille seule. Au-dessus de la rangée, le
+  titre « MOT MYSTÈRE » disparaît quand le mot a une définition ; sans définition, « Mot mystère » s'écrit comme une
+  définition. La définition n'est plus dans une serif de secours dans le PDF : inclinée comme les autres.
 - Le « ? » de « Comment ça marche ? » (accueil) ne passe plus seul à la ligne : espace insécable avant « ? » et « ! »
   dans les titres et liens qui en avaient, et titre équilibré sur deux lignes.
 - Connecteur MCP : `hono` 4.13.16+, `@hono/node-server` 2.1.6+ et `cross-spawn` 7.1.1+ forcés (six failles moyennes et

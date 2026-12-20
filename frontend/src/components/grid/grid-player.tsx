@@ -13,7 +13,7 @@ import { site } from "@/config/site";
 import { useGridGame, plural, mysteryPlayed } from "@/lib/use-grid-game";
 import type { MiniGridSpec } from "@/lib/mini-grid";
 import { definitionFillOf, exportPdf } from "@/lib/grid-export";
-import { usePdfStyle } from "@/components/grid/pdf-style-choice";
+import { usePdfLook } from "@/components/grid/pdf-style-choice";
 import { trackPdfExport, trackPlay } from "@/lib/audience";
 import { SensMention, SensTexte, useSensDesMots } from "@/components/sens/sens-des-mots";
 
@@ -61,7 +61,7 @@ export function GridPlayer({ spec, title, onSolved, fin, encore }: {
 
   const blankRef = useRef<HTMLDivElement>(null);
   // Le style choisi à la dernière impression sur cet appareil (« En couleurs » sinon)
-  const [pdfStyle] = usePdfStyle();
+  const [pdfLook] = usePdfLook();
   const [printing, setPrinting] = useState(false);
   const [askSolution, setAskSolution] = useState(false);
   const [askJoker, setAskJoker] = useState(false);
@@ -156,7 +156,7 @@ export function GridPlayer({ spec, title, onSolved, fin, encore }: {
     setPrinting(true);
     try {
       // La grille seule : la solution ne s'imprime pas, elle se joue
-      await exportPdf(title, blank, null, "a4", `Mots fléchés · ${mini.grid.width} × ${mini.grid.height} cases`, pdfStyle);
+      await exportPdf(title, blank, null, "a4", `Mots fléchés · ${mini.grid.width} × ${mini.grid.height} cases`, pdfLook);
       trackPdfExport();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "L'impression a échoué.");
@@ -505,7 +505,7 @@ export function GridPlayer({ spec, title, onSolved, fin, encore }: {
 
       {/* Le rendu du PDF : hors cadre mais mis en page, sinon l'export ne mesure rien */}
       <div ref={blankRef} aria-hidden className="pointer-events-none absolute -left-[9999px] top-0 w-[640px]">
-        <GridSvg grid={mini.grid} variant="vierge" definitions={mini.definitions} definitionFill={definitionFillOf(pdfStyle)} />
+        <GridSvg grid={mini.grid} variant="vierge" definitions={mini.definitions} definitionFill={definitionFillOf(pdfLook)} />
       </div>
     </section>
   );

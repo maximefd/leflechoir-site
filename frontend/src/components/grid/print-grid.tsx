@@ -17,7 +17,8 @@ import { GridSvg } from "@/components/grid/grid-svg";
 import type { GridData } from "@/components/grid/grid-display";
 import { useAuth } from "@/contexts/auth-context";
 import { definitionFillOf, exportPdf } from "@/lib/grid-export";
-import { PdfStyleChoice, usePdfStyle } from "@/components/grid/pdf-style-choice";
+import { PdfStyleChoice, usePdfLook } from "@/components/grid/pdf-style-choice";
+import { PdfPagePreview } from "@/components/grid/pdf-page-preview";
 import { AuthLink } from "@/components/auth/auth-link";
 
 /**
@@ -25,28 +26,24 @@ import { AuthLink } from "@/components/auth/auth-link";
  * remplir à la main) puis la solution. Une fenêtre fait choisir le style du PDF ; sans compte, elle dit aussi ce que
  * le compte gratuit ajoute.
  */
+const TITRE = "Ma grille de mots fléchés";
+
 export function PrintGrid({ grid }: { grid: GridData }) {
   const { isAuthenticated } = useAuth();
   const [asking, setAsking] = useState(false);
   const [printing, setPrinting] = useState(false);
   const blankRef = useRef<HTMLDivElement>(null);
   const solutionRef = useRef<HTMLDivElement>(null);
-  const [pdfStyle, setPdfStyle] = usePdfStyle();
+  const [pdfLook, setPdfLook] = usePdfLook();
 
+  const sousTitre = `Mots fléchés · ${grid.width} × ${grid.height} cases`;
   const print = async () => {
     setAsking(false);
     const blank = blankRef.current?.querySelector("svg");
     if (!blank) return;
     setPrinting(true);
     try {
-      await exportPdf(
-        "Ma grille de mots fléchés",
-        blank,
-        solutionRef.current?.querySelector("svg") ?? null,
-        "a4",
-        `Mots fléchés · ${grid.width} × ${grid.height} cases`,
-        pdfStyle,
-      );
+      await exportPdf(TITRE, blank, solutionRef.current?.querySelector("svg") ?? null, "a4", sousTitre, pdfLook);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "L'impression a échoué.");
     } finally {
@@ -74,8 +71,14 @@ export function PrintGrid({ grid }: { grid: GridData }) {
               Tu recevras un PDF : la grille avec ses cases définitions vides, à remplir à la main, puis la solution.
             </DialogDescription>
           </DialogHeader>
-          {/* Le style se choisit au moment d'imprimer ; le dernier choix est gardé sur l'appareil */}
-          <PdfStyleChoice value={pdfStyle} onChange={setPdfStyle} />
+          {/* Le style et la teinte se choisissent au moment d'imprimer, la page en vignette à côté ; le dernier choix est
+            gardé sur l'appareil */}
+          <div className="flex items-start gap-4">
+            <PdfPagePreview format="a4" look={pdfLook} title={TITRE} subtitle={sousTitre} className="w-28 flex-none sm:w-32">
+              <GridSvg grid={grid} variant="vierge" definitionFill={definitionFillOf(pdfLook)} />
+            </PdfPagePreview>
+            <PdfStyleChoice value={pdfLook} onChange={setPdfLook} />
+          </div>
           {!isAuthenticated && (
             <div className="text-sm">
               <p>Avec un <strong>compte gratuit</strong>, en plus :</p>
@@ -101,10 +104,10 @@ export function PrintGrid({ grid }: { grid: GridData }) {
 
       {/* Les rendus du PDF : hors cadre mais mis en page, sinon l'export ne mesure rien */}
       <div ref={blankRef} aria-hidden className="pointer-events-none absolute -left-[9999px] top-0 w-[640px]">
-        <GridSvg grid={grid} variant="vierge" definitionFill={definitionFillOf(pdfStyle)} />
+        <GridSvg grid={grid} variant="vierge" definitionFill={definitionFillOf(pdfLook)} />
       </div>
       <div ref={solutionRef} aria-hidden className="pointer-events-none absolute -left-[9999px] top-0 w-[640px]">
-        <GridSvg grid={grid} variant="solution" definitionFill={definitionFillOf(pdfStyle)} />
+        <GridSvg grid={grid} variant="solution" definitionFill={definitionFillOf(pdfLook)} />
       </div>
     </>
   );

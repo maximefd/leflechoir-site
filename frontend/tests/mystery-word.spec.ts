@@ -41,7 +41,7 @@ test("générer une grille avec MARIE en mot mystère, la voir numérotée et l'
   // Cinq cases numérotées dans la grille, cinq cases dans la rangée, que la solution remplit
   await expect(grid.locator("[data-mystery-number]")).toHaveCount(5);
   await expect(grid.locator("[data-mystery-box]")).toHaveCount(5);
-  await expect(grid.getByText("MOT MYSTÈRE")).toBeVisible();
+  await expect(grid.getByText("Mot mystère", { exact: true })).toBeVisible();
   // Au-dessus de la grille (#220) : la rangée finit avant les cases numérotées
   const rowBox = await grid.locator("[data-mystery-row]").boundingBox();
   const cellBox = await grid.locator("[data-mystery-number]").first().boundingBox();
