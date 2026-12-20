@@ -54,7 +54,7 @@ export function useActionsGrille(grid: GridData | null, saved: SavedRef | null, 
       toast.error(`Tu as déjà ${MAX_DRAFTS} grilles sur cet appareil. Supprimes-en dans « Mes grilles », ou range-les dans un compte gratuit.`);
       return;
     }
-    const id = storeDraft({ name: null, defaultName: `Mots fléchés ${grid.width}×${grid.height}`, grid, definitions: {}, notes: "", promptDismissed: false });
+    const id = storeDraft({ name: null, defaultName: `Mots fléchés ${grid.width}×${grid.height}`, grid, definitions: {}, notes: "", promptDismissed: false, startFill: grid.fill_ratio ?? 1 });
     router.push(draftPath(id));
   };
 

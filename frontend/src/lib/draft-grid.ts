@@ -31,6 +31,11 @@ export type DraftGrid = {
   notes: string;
   /** L'invitation « après un vrai travail » a été fermée : elle ne revient plus pour ce brouillon (lib/bon-moment.ts). */
   promptDismissed: boolean;
+  /**
+   * Le remplissage de la grille à sa création (0 à 1) : une grille venue de Générer arrive pleine, et ce remplissage
+   * n'est pas le travail du visiteur (lib/bon-moment.ts). Absent sur les brouillons d'avant le 20/12/2026 : 0.
+   */
+  startFill?: number;
 };
 
 /**
@@ -80,6 +85,7 @@ function parseDraft(raw: unknown): DraftGrid | null {
     definitions: definitions as Record<string, string>,
     notes: typeof parsed.notes === "string" ? parsed.notes : "",
     promptDismissed: parsed.promptDismissed === true,
+    startFill: typeof parsed.startFill === "number" ? parsed.startFill : 0,
   };
 }
 

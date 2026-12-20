@@ -106,8 +106,9 @@ export function CalendrierDesGrilles({ jusqua, selection }: { jusqua: string; se
                 if (!date) return <li key={`vide-${j}`} aria-hidden />;
                 const numero = Number(date.slice(8));
                 if (!parues.includes(date)) {
+                  // Jour sans grille : estompé, mais lisible (contraste 4,7 ; il était à 1,95, vérification du 19/12/2026)
                   return (
-                    <li key={date} aria-hidden className="flex aspect-square items-center justify-center text-sm text-muted-foreground/40">
+                    <li key={date} aria-hidden className="flex aspect-square items-center justify-center text-sm text-muted-foreground/80">
                       {numero}
                     </li>
                   );

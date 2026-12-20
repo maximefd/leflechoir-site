@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { DEFAULT_PDF_LOOK, PDF_STYLES, PDF_TEINTES, teinteOf, type PdfLook } from "@/lib/grid-export";
+import { DEFAULT_PDF_LOOK, PDF_STYLES, PDF_TEINTES, teinteOf, type PageFormat, type PdfLook } from "@/lib/grid-export";
 
 /** Le dernier style et la dernière teinte choisis, gardés sur l'appareil : on ne les redemande pas à chaque impression */
 const STYLE_KEY = "pdf-style";
@@ -92,6 +92,35 @@ export function PdfStyleChoice({ value, onChange }: { value: PdfLook; onChange: 
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Le format de la page : A3 pour l'afficher, A5 pour la glisser dans une carte. Le même choix dans l'éditeur (étape 3)
+ * et dans « Imprimer ta grille » de Générer (vérification du 19/12/2026).
+ */
+export function PdfFormatChoice({ value, onChange }: { value: PageFormat; onChange: (format: PageFormat) => void }) {
+  return (
+    <div>
+      <p className="text-sm font-medium" id="format-pdf">Format</p>
+      <div role="radiogroup" aria-labelledby="format-pdf" className="mt-2 flex gap-2">
+        {(["a3", "a4", "a5"] as const).map((format) => (
+          <button
+            key={format}
+            type="button"
+            role="radio"
+            aria-checked={value === format}
+            onClick={() => onChange(format)}
+            className={`h-9 rounded-full border-[1.5px] px-4 text-sm font-semibold ${
+              value === format ? "border-encre bg-jaune" : "border-trait hover:border-encre"
+            }`}
+          >
+            {format.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1.5 text-xs text-attenue">A3 pour l&apos;afficher, A5 pour la glisser dans une carte.</p>
     </div>
   );
 }

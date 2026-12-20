@@ -167,7 +167,7 @@ export function LetterPanel({
         ) : isFree ? (
           // Aucune lettre posée, aucun croisement écrit : des milliers de mots iraient, la liste n'aiderait pas
           <div className="space-y-1 text-sm">
-            <p className="font-medium">Lance-toi, écris ton premier mot ! Clique une case et tape.</p>
+            <p className="font-medium">Lance-toi, écris un mot ici ! Clique une case et tape.</p>
             <p className="text-attenue">
               Un mot qui ne remplit pas toute la ligne ? Ceux de « Un mot plus court » sont suivis d&apos;une{" "}
               {blockLabel}.

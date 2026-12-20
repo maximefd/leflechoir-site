@@ -4,6 +4,25 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 
 ## [Non publié]
 
+### Corrigé
+- **Vérification de la recette du 19/12/2026** (fiche `docs/maintenance/retours/2026-12-19-verification.md`,
+  corrections choisies par l'auteur) :
+  - la grille partagée (`/grille`) prend sur ordinateur la largeur de la grille du jour : elle ne faisait que 260 px ;
+  - dans l'éditeur, sur grand écran, le tutoriel passe en tête du panneau au lieu d'écraser la grille ;
+  - l'invitation au compte attend le travail du visiteur : elle s'ouvrait dès l'arrivée d'une grille de Générer ;
+  - une définition trop longue est signalée avant l'export du PDF, qui la coupait en silence ;
+  - un corps JSON trop imbriqué répond 400 `invalid_request` au lieu de 500 (qui déclenchait l'alerte) ;
+  - dictionnaires : un mot refusé dit ce qui est permis, un mot de plus de 20 lettres est signalé (aucune grille ne
+    le prend) ;
+  - « Mes grilles » : textes à jour (« Enregistrer la grille »), et le lien de l'éditeur s'ouvre sans compte ;
+  - Générer : format A3 / A4 / A5 dans « Imprimer ta grille », mot mystère coché sans mot signalé, message de taille
+    sans redite ;
+  - éditeur : compteur du nom près de 100 caractères, aide de l'étape 1 selon l'avancement (« Continue ta grille ») ;
+  - suggestions d'un emplacement vide : les mots les plus courants d'abord, et non AA, AABAM, ABACA… ;
+  - Jouer : une grille qui défile de côté (écran de 320 px) le dit ; les jours sans grille du calendrier sont lisibles.
+- **Grille du 20/12/2026** : « Coups durs pour la peau » définissait BLEUS, pas BLEUES ; BLEUES devient « Tricolores en
+  crampons » (retour de l'auteur).
+
 ### Ajouté
 - PDF des grilles : six teintes (Citron, Corail, Ciel, Lavande, Menthe, Bonbon) pour les styles « En couleurs » et
   « Affiche », choisies à côté du style et gardées sur l'appareil. À l'étape « Mise en page et export », l'aperçu
@@ -34,6 +53,11 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
   venait d'abord. Rien ne change sur ordinateur.
 - `make deploy-lexicon` accepte l'export à trois colonnes (`MOT;forme;coupures`) qui porte les pointillés : il
   refusait tout export à plus de deux colonnes.
+
+## [0.2.0] — 2026-12-15 : la grande mise à jour, en ligne
+
+Tout ce qui suit est en production depuis la mise en ligne du 15/12/2026 (charte B7, Générer, éditeur, Jouer,
+Mes dictionnaires refaits, création sans compte, nouveau PDF), et avant elle depuis le 25/09/2026.
 
 ### Ajouté
 - **PDF des grilles : deux styles au choix à l'impression** (choix de l'auteur du 15/12/2026, parmi six maquettes) :

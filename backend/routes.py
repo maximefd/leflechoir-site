@@ -974,7 +974,10 @@ def shorter_suggestions(grid_cells: list[dict], slot: dict, motif: str, allowed:
             continue
         if reste == 1 and slot_at(grid_cells, positions[-1][0], positions[-1][1], perpendicular) is None:
             continue
-        for mot in dela_trie.search_pattern(motif[:k], limit=limite * 10):
+        # Un début d'emplacement sans lettre : les plus courants d'abord, pas les premiers de l'alphabet
+        trouves = (dela_trie.most_frequent(motif[:k], limite * 10) if set(motif[:k]) == {"?"}
+                   else dela_trie.search_pattern(motif[:k], limit=limite * 10))
+        for mot in trouves:
             if all(not lettres or mot[i] in lettres for i, lettres in enumerate(allowed[:k])):
                 retenus.append(mot)
     retenus.sort(key=lambda mot: (-dela_trie.frequency(mot), mot))
@@ -1032,7 +1035,8 @@ def slot_suggestions(cells: list[dict], payload: SlotRef) -> tuple[dict, int]:
     if payload.shorter:
         reponse = shorter_suggestions(cells, slot, motif, allowed, posees, limite)
         return (attach_sens(reponse) if payload.with_sens else reponse), 200
-    candidats = dela_trie.search_pattern(motif, limit=limite * 20)
+    candidats = (dela_trie.most_frequent(motif, limite * 20) if set(motif) == {"?"}
+                 else dela_trie.search_pattern(motif, limit=limite * 20))
     retenus = [
         mot for mot in candidats
         if all(not lettres or mot[i] in lettres for i, lettres in enumerate(allowed))

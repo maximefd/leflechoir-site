@@ -492,6 +492,9 @@ def _error_message(error: dict) -> str:
     if kind == "string_too_long":
         return f"« {field} » doit contenir au plus {context.get('max_length')} caractères."
     if kind == "string_pattern_mismatch":
+        # Un mot (dictionnaire, signalement) : dire ce qui est permis, et non le nom du champ (vérification du 19/12/2026)
+        if error.get("loc", ())[-1:] in (("mot",), ("word",)):
+            return "Un mot ne prend que des lettres, avec des espaces, traits d'union ou apostrophes entre elles."
         return f"« {field} » contient des caractères non autorisés."
     if kind in ("int_parsing", "int_type", "int_from_float"):
         return f"« {field} » doit être un nombre entier."

@@ -19,3 +19,6 @@ export const creerDictionnaire = (name: string): Promise<Dictionnaire> => apiFet
 
 /** Les lettres d'un mot, sans tiret ni espace (SAINT-MALO : 9 lettres) */
 export const lettres = (mot: string) => mot.replace(/[^\p{L}]/gu, "").length;
+
+/** Le plus grand côté d'une grille (Générer « Sur mesure », éditeur) : un mot plus long n'y entre jamais. */
+export const LETTRES_MAX_GRILLE = 20;

@@ -1,7 +1,7 @@
 import os
 import logging
 import tempfile
-from flask import Flask
+from flask import Flask, Request
 from flask_cors import CORS
 from datetime import timedelta
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -242,6 +242,23 @@ class BoundedIntConverter(IntegerConverter):
         kwargs.setdefault('max', 2**31 - 1)
         super().__init__(map, *args, **kwargs)
 
+
+class JsonBorneRequest(Request):
+    """Un corps JSON trop imbriqué (un millier de crochets) est un corps illisible, pas une erreur du serveur.
+
+    Le décodeur lève alors `RecursionError`, que Flask ne range pas avec les JSON mal formés (`ValueError`) : sans
+    ce garde-fou, toute route qui lit un corps répondait 500, et déclenchait l'alerte (vérification du 19/12/2026).
+    """
+
+    def get_json(self, force=False, silent=False, cache=True):
+        try:
+            return super().get_json(force=force, silent=silent, cache=cache)
+        except RecursionError:
+            if silent:
+                return None
+            return self.on_json_loading_failed(ValueError("JSON trop imbriqué"))
+
+
 def _load_config_from_env() -> dict:
     """Construit la configuration depuis l'environnement.
 
@@ -409,6 +426,7 @@ def prepare_database(app: Flask) -> None:
 
 def create_app(test_config=None):
     app = Flask(__name__)
+    app.request_class = JsonBorneRequest
     app.config.from_mapping(DEFAULT_SETTINGS)
 
     if test_config is None:

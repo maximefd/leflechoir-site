@@ -109,8 +109,7 @@ export function SavedGridsClientLayout() {
       <div className="text-center">
         <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Mes grilles</h1>
         <p className="mx-auto mt-2 max-w-xl text-muted-foreground">
-          Les grilles que tu as conservées, telles qu&apos;elles ont été produites — et telles que
-          tu les as corrigées depuis.
+          Les grilles que tu as générées ou faites à la main, avec tes corrections et tes définitions.
         </p>
         <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
           <Button asChild size="sm" variant="outline">
@@ -131,8 +130,8 @@ export function SavedGridsClientLayout() {
       ) : (grids ?? []).length === 0 ? (
         <div className="mx-auto mt-8 max-w-xl rounded-lg border border-dashed p-6 text-center">
           <p className="text-sm text-muted-foreground">
-            Aucune grille conservée pour l&apos;instant. Après une génération, le bouton
-            «&nbsp;Conserver cette grille&nbsp;» la range ici.
+            Aucune grille rangée ici pour l&apos;instant. Après une génération, le bouton
+            «&nbsp;Enregistrer la grille&nbsp;» la range ici.
           </p>
           <Button asChild size="sm" className="mt-4">
             <Link href="/grid">Générer une grille</Link>

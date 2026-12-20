@@ -589,6 +589,10 @@ export function GridClientLayout() {
                       {mysteryHint}
                     </p>
                   )}
+                  {/* Coché sans mot, la grille partait sans mot mystère, sans un mot (vérification du 19/12/2026) */}
+                  {!mysteryWord && (
+                    <p className="text-sm text-attenue">Écris le mot : sans lui, la grille n&apos;aura pas de mot mystère.</p>
+                  )}
                   <label className="block">
                     <span className="text-[15px] font-semibold">Sa définition</span>{" "}
                     <span className="text-sm text-attenue">(facultatif, modifiable ensuite)</span>

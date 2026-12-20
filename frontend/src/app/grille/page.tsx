@@ -12,7 +12,9 @@ export const metadata: Metadata = {
 
 export default function GrillePage() {
   return (
-    <main className="container mx-auto max-w-3xl p-4 md:p-8">
+    // La largeur de la grille du jour (jouer-une-grille.tsx) : en max-w-3xl, la grille partagée ne faisait que 260 px
+    // de large sur ordinateur, définitions illisibles (vérification du 19/12/2026)
+    <main className="container mx-auto max-w-6xl p-4 md:p-8">
       <h1 className="text-[32px] font-extrabold leading-tight tracking-[-0.02em] md:text-[40px]">Une grille de mots fléchés</h1>
       <p className="mt-2 text-muted-foreground">Préparée rien que pour toi, sur {site.name}.</p>
       {/* Pour un assistant IA qui ouvre la page sans JavaScript : ce qu'elle fait, au lieu d'une page vide */}

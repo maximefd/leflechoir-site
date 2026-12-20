@@ -63,7 +63,7 @@ import { cellsOfEntry, crosswordEntries, crosswordLines, lineText, whereIs, word
 const NEXT_STEP: Partial<Record<TutorialStep, TutorialStep>> = { 1: 2, 2: 3, 3: 4, 6: 7 };
 import type { GridData } from "@/components/grid/grid-display";
 import { definitionFillOf, exportCrosswordPdf, exportJson, exportPdf, type PageFormat } from "@/lib/grid-export";
-import { PdfStyleChoice, usePdfLook } from "@/components/grid/pdf-style-choice";
+import { PdfFormatChoice, PdfStyleChoice, usePdfLook } from "@/components/grid/pdf-style-choice";
 import { PdfPagePreview } from "@/components/grid/pdf-page-preview";
 import { placerChamp, SaisieGrille } from "@/components/grid/saisie-grille";
 import { SensMention, SensTexte, useSensDesMots } from "@/components/sens/sens-des-mots";
@@ -937,11 +937,47 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
     );
   }
 
+  const tutorialCard =
+    tutorial !== null && mode !== "apercu" ? (
+      <HandTutorial
+        step={tutorial}
+        onPrefill={() => {
+          void writeEdit({ blocks: classicBlocks });
+          setTutorial(2);
+        }}
+        onMagazine={
+          canDrawMagazine
+            ? () => {
+                void drawMagazine().then((done) => done && setTutorial(2));
+              }
+            : undefined
+        }
+        isDrawing={isDrawing}
+        onNext={() => setTutorial((step) => (step === null ? null : NEXT_STEP[step] ?? step))}
+        onDefinitions={() => {
+          setMode("definitions");
+          setTutorial(6);
+        }}
+        onLayout={() => {
+          setMode("apercu");
+          setTutorial(null);
+        }}
+        onDone={() => setTutorial(null)}
+        onSkip={() => {
+          setTutorial(null);
+          setGuided(false);
+        }}
+      />
+    ) : null;
+
   // L'invitation : au geste qui demande un compte, ou une fois après un vrai travail (lib/bon-moment.ts)
   const accountReason: AccountReason | null = !isDraft || isAuthenticated
     ? null
     : accountAsk ??
-      (askAfterWork({ fillRatio: content.fill_ratio ?? 0, definitions: writtenDefinitions }, draft?.promptDismissed ?? false)
+      (askAfterWork(
+        { fillRatio: content.fill_ratio ?? 0, definitions: writtenDefinitions, startFill: draft?.startFill ?? 0 },
+        draft?.promptDismissed ?? false,
+      )
         ? "travail"
         : null);
 
@@ -1072,7 +1108,8 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
     }
     if (isDraft) localStorage.setItem(dejaInvite, "1");
     setPdfInvite(null);
-    if (missing > 0 || unfinished.length > 0) setPendingPdf(withSolution);
+    // Une définition trop longue est coupée dans sa case : on prévient comme pour une grille inachevée (19/12/2026)
+    if (missing > 0 || unfinished.length > 0 || tooLong.length > 0) setPendingPdf(withSolution);
     else void downloadPdf(withSolution);
   };
 
@@ -1082,6 +1119,13 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
     setPendingPdf(null);
     setMode("definitions");
     if (first) setSelected(clueKey(first));
+  };
+
+  const goToTooLong = () => {
+    writeAfterDialog.current = true;
+    setPendingPdf(null);
+    setMode("definitions");
+    if (tooLong[0]) setSelected(clueKey(tooLong[0]));
   };
 
   const toggleArchive = () => {
@@ -1141,19 +1185,13 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
       )}
       <div className="mb-4 flex shrink-0 flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          {isDraft ? (
-            <Button variant="ghost" size="sm" className="-ml-2" onClick={() => setAccountAsk("mes-grilles")}>
+          {/* « Mes grilles » liste aussi les grilles de l'appareil (ADR 0041) : sans compte, on y va comme les autres */}
+          <Button asChild variant="ghost" size="sm" className="-ml-2">
+            <Link href="/grids">
               <ArrowLeft className="mr-1 h-4 w-4" />
               Mes grilles
-            </Button>
-          ) : (
-            <Button asChild variant="ghost" size="sm" className="-ml-2">
-              <Link href="/grids">
-                <ArrowLeft className="mr-1 h-4 w-4" />
-                Mes grilles
-              </Link>
-            </Button>
-          )}
+            </Link>
+          </Button>
           <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] md:text-[34px]">
             {isCrossword ? "Créer des mots croisés" : "Créer des mots fléchés"}
           </h1>
@@ -1181,23 +1219,31 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
               )}
             </div>
           ) : (
-            <Input
-              autoFocus
-              className="mt-1 max-w-sm text-xl font-semibold"
-              aria-label="Nom de la grille"
-              maxLength={100}
-              value={draftName}
-              onChange={(event) => setDraftName(event.target.value)}
-              onBlur={() => {
-                const name = draftName.trim();
-                if (name && name !== data.name) patch.mutate({ name });
-                setDraftName(null);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") event.currentTarget.blur();
-                if (event.key === "Escape") setDraftName(null);
-              }}
-            />
+            <>
+              <Input
+                autoFocus
+                className="mt-1 max-w-sm text-xl font-semibold"
+                aria-label="Nom de la grille"
+                maxLength={100}
+                value={draftName}
+                onChange={(event) => setDraftName(event.target.value)}
+                onBlur={() => {
+                  const name = draftName.trim();
+                  if (name && name !== data.name) patch.mutate({ name });
+                  setDraftName(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") event.currentTarget.blur();
+                  if (event.key === "Escape") setDraftName(null);
+                }}
+              />
+              {/* 100 caractères au plus : on le dit avant d'y être, plutôt que de couper en silence (19/12/2026) */}
+              {draftName.length >= 80 && (
+                <p className="mt-1 text-xs text-attenue" aria-live="polite">
+                  {draftName.length} / 100 caractères
+                </p>
+              )}
+            </>
           )}
 
           <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -1309,38 +1355,9 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
             </ol>
           </nav>
 
-          {/* Le tutoriel, au-dessus de la grille et non par-dessus : toutes les cases restent à portée */}
-          {tutorial !== null && mode !== "apercu" && (
-            <HandTutorial
-              step={tutorial}
-              onPrefill={() => {
-                void writeEdit({ blocks: classicBlocks });
-                setTutorial(2);
-              }}
-              onMagazine={
-                canDrawMagazine
-                  ? () => {
-                      void drawMagazine().then((done) => done && setTutorial(2));
-                    }
-                  : undefined
-              }
-              isDrawing={isDrawing}
-              onNext={() => setTutorial((step) => (step === null ? null : NEXT_STEP[step] ?? step))}
-              onDefinitions={() => {
-                setMode("definitions");
-                setTutorial(6);
-              }}
-              onLayout={() => {
-                setMode("apercu");
-                setTutorial(null);
-              }}
-              onDone={() => setTutorial(null)}
-              onSkip={() => {
-                setTutorial(null);
-                setGuided(false);
-              }}
-            />
-          )}
+          {/* Le tutoriel, au-dessus de la grille et non par-dessus : toutes les cases restent à portée. Sur grand écran,
+              il passe en tête du panneau : au-dessus, il écrasait la grille (vérification du 19/12/2026) */}
+          {tutorialCard && <div className="shrink-0 lg:hidden">{tutorialCard}</div>}
 
           {/* Grille vide créée à la main : l'allure classique, en un clic (roadmap 5B) */}
           {mode === "lettres" && canPrefill && tutorial !== 1 && (
@@ -1565,403 +1582,411 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
           </div>
         </div>
 
-        {/* Pendant le tutoriel, le panneau s'efface, sauf quand l'étape y renvoie (suggestions, définition) */}
-        <div
-          className={`space-y-4 transition-opacity lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-1 ${
-            tutorial !== null && [1, 2, 4, 5].includes(tutorial) ? "opacity-40" : ""
-          } ${tutorial === 3 || tutorial === 6 ? "rounded-lg ring-2 ring-primary" : ""}`}
-        >
-          {/* Toujours à portée : revoir le tutoriel ou lire le guide, quand on ne sait plus comment s'y prendre */}
-          {mode !== "apercu" && !isCrossword && (
-            <div className="flex flex-wrap items-center gap-2 rounded-[20px] bg-sauge p-2 text-xs">
-              <span className="font-medium">Besoin d&apos;aide ?</span>
-              {/* Le tutoriel est celui de la grille faite à la main : sans objet sur une grille générée */}
-              {isHandMade && (
-                <Button variant="outline" size="sm" onClick={replayTutorial}>
-                  Revoir le tutoriel
-                </Button>
-              )}
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/creer-des-mots-fleches" target="_blank" rel="noopener">
-                  Lire le guide
-                </Link>
-              </Button>
-            </div>
-          )}
-          {mode === "lettres" && (
-            <>
-              {/* Étape 1, toujours en vue : les deux chemins (recette, 11/12) */}
-              <div className="space-y-3 rounded-[20px] border-[1.5px] border-encre p-5">
-                {isEmptyGrid ? (
-                  <>
-                    <h2 className="text-[19px] font-bold">Écris ton premier mot</h2>
-                    <p className="text-[16px]">Clique une case de la grille et tape : les suggestions suivent.</p>
-                  </>
-                ) : (
-                  <>
-                    <h2 className="text-[19px] font-bold">Ta grille te plaît ?</h2>
-                    <Button className="w-full sm:w-auto" onClick={() => setMode("definitions")}>
-                      Oui, écrire les définitions
-                      <ArrowRight className="size-4" aria-hidden />
-                    </Button>
-                    <p className="text-[16px]">
-                      <strong>Sinon</strong>, clique un mot pour le remplacer, ou tape tes lettres.
-                    </p>
-                  </>
-                )}
-                {/* La case choisie : en faire une case définition, ou l'inverse, d'un vrai bouton */}
-                {cursorCell && (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-trait pt-3">
-                    <span className="text-sm text-attenue">
-                      Case colonne {cursorCell.x + 1}, ligne {cursorCell.y + 1} :
-                    </span>
-                    {cursorCell.is_black ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void toggleBlock({ x: cursorCell.x, y: cursorCell.y, is_black: false })}
-                      >
-                        {isCrossword ? "En faire une case blanche" : "En faire une case lettre"}
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        className="bg-jaune text-encre hover:bg-jaune-vif"
-                        onClick={() => void makeBlock(cursorCell)}
-                      >
-                        En faire une {blockName}
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-              <LetterPanel
-                suggest={suggestWords}
-                withDictionaries={!isDraft}
-                word={currentWord}
-                words={content.words}
-                onReplace={replaceWord}
-                onClear={clearWord}
-                unknownWords={content.unknown_words ?? []}
-                blockLabel={blockName}
-              />
-              <WordReview words={content.words} current={currentWord} onPick={pickWord} />
-              {/* Collé en bas du panneau : sous une liste de quarante mots, l'étape suivante se perdrait */}
-              <div className="sticky bottom-0 bg-background pb-1 pt-2">
-                <Button size="lg" className="w-full" onClick={() => setMode("definitions")}>
-                  Passer aux définitions
-                  <ArrowRight className="size-4" aria-hidden />
-                </Button>
-                <p className="mt-1.5 text-center text-sm text-attenue">
-                  Tu peux y passer avant la fin, et revenir remplir quand tu veux.
-                </p>
-              </div>
-            </>
-          )}
-
-          {mode === "definitions" && isCrossword && (
-            <>
-              <CrosswordDefinitions
-                words={content.words}
-                definitions={definitions}
-                selected={selected}
-                onSelect={setSelected}
-                onChange={(key, value) => setDefinitions((state) => ({ ...state, [key]: value }))}
-                onBlur={flush}
-                onNext={() => move(1)}
-                renderHelp={(entry) => definitionHelp(entry.text, entry.key, definitions[entry.key] ?? "")}
-              />
-              <div className="sticky bottom-0 bg-background pb-1 pt-2">
-                <Button
-                  className="w-full"
-                  variant={missing === 0 ? "default" : "outline"}
-                  onClick={() => setMode("apercu")}
-                >
-                  Voir la mise en page et exporter
-                  <ArrowRight className="ml-1 h-4 w-4" />
-                </Button>
-              </div>
-            </>
-          )}
-
-          {mode === "definitions" && !isCrossword && (
-            <>
-              <div className="rounded-[20px] bg-sauge p-5">
-                {selectedClue ? (
-                  <>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="font-grille text-xl font-semibold tracking-wide">{selectedClue.text}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {selectedClue.direction === "across" ? "horizontal" : "vertical"} ·{" "}
-                        {selectedClue.text.length} lettres
-                      </p>
-                    </div>
-                    <Input
-                      ref={inputRef}
-                      aria-label={`Définition de ${selectedClue.text}`}
-                      autoFocus
-                      maxLength={120}
-                      className="mt-2"
-                      placeholder="Sa définition, telle qu'elle sera imprimée"
-                      value={current}
-                      onChange={(event) =>
-                        setDefinitions((state) => ({ ...state, [clueKey(selectedClue)]: event.target.value }))
-                      }
-                      onBlur={flush}
-                      onKeyDown={(event) => {
-                        if (event.key === "Tab" || event.key === "Enter") {
-                          event.preventDefault();
-                          move(event.key === "Tab" && event.shiftKey ? -1 : 1);
-                        }
-                      }}
-                    />
-                    <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>
-                        <span className="pointer-coarse:hidden"><kbd className="rounded border px-1">Tab</kbd> ou </span>
-                        <kbd className="rounded border px-1">Entrée</kbd> : mot suivant
-                      </span>
-                      <span>{current.length}/120</span>
-                    </div>
-                    {definitionHelp(selectedClue.text, clueKey(selectedClue), current)}
-                    {overflows(selectedClue, current) && (
-                      <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-500">
-                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        Trop longue pour la case : la fin sera coupée à l&apos;impression.
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Aucun mot sélectionné. Choisis-en un dans la grille ou dans la liste.
-                  </p>
-                )}
-              </div>
-
-              <ul className="space-y-0.5 rounded-[20px] bg-sauge p-3">
-                {clues.map((clue) => {
-                  const key = clueKey(clue);
-                  const text = definitions[key];
-                  return (
-                    <li key={key} data-clue-row={key}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelected(key);
-                          inputRef.current?.focus();
-                        }}
-                        className={`flex w-full items-baseline gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                          selected === key ? "bg-secondary" : ""
-                        }`}
-                      >
-                        <span className="w-24 shrink-0 font-grille font-semibold">{clue.text}</span>
-                        <span className={`truncate ${text ? "text-muted-foreground" : "text-destructive"}`}>
-                          {text || "à définir"}
-                        </span>
-                        {overflows(clue, text ?? "") && (
-                          <AlertTriangle className="ml-auto h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-500" />
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <div className="sticky bottom-0 bg-background pb-1 pt-2">
-                <Button
-                  className="w-full"
-                  variant={missing === 0 ? "default" : "outline"}
-                  onClick={() => setMode("apercu")}
-                >
-                  Voir la mise en page et exporter
-                  <ArrowRight className="ml-1 h-4 w-4" />
-                </Button>
-              </div>
-            </>
-          )}
-
-          {mode === "apercu" && isCrossword && <CrosswordCluesPreview words={content.words} definitions={definitions} />}
-
-          {mode === "apercu" && (
-            <>
-              <div className="space-y-3 rounded-[20px] bg-sauge p-5">
-                <h2 className="text-[17px] font-bold">
-                  {missing > 0 || unfinished.length > 0 ? "Exporter ta grille" : "Ta grille est prête"}
-                </h2>
-                {(missing > 0 || unfinished.length > 0) && (
-                  <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-500">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    {missing > 0 && `${missing} définition${missing > 1 ? "s" : ""} à écrire`}
-                    {missing > 0 && unfinished.length > 0 && " · "}
-                    {unfinished.length > 0 && `${unfinished.length} mot${unfinished.length > 1 ? "s" : ""} inachevé${unfinished.length > 1 ? "s" : ""}`}
-                  </p>
-                )}
-                <div className="flex flex-wrap gap-2">
-                  <Button disabled={isExporting} onClick={() => requestPdf(true)}>
-                    <FileText className="mr-1 h-4 w-4" />
-                    PDF avec la solution
+        <div className="flex flex-col gap-4 lg:h-full lg:min-h-0">
+          {tutorialCard && <div className="hidden shrink-0 lg:block">{tutorialCard}</div>}
+          {/* Pendant le tutoriel, le panneau s'efface, sauf quand l'étape y renvoie (suggestions, définition) */}
+          <div
+            className={`space-y-4 transition-opacity lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 ${
+              tutorial !== null && [1, 2, 4, 5].includes(tutorial) ? "opacity-40" : ""
+            } ${tutorial === 3 || tutorial === 6 ? "rounded-lg ring-2 ring-primary" : ""}`}
+          >
+            {/* Toujours à portée : revoir le tutoriel ou lire le guide, quand on ne sait plus comment s'y prendre */}
+            {mode !== "apercu" && !isCrossword && (
+              <div className="flex flex-wrap items-center gap-2 rounded-[20px] bg-sauge p-2 text-xs">
+                <span className="font-medium">Besoin d&apos;aide ?</span>
+                {/* Le tutoriel est celui de la grille faite à la main : sans objet sur une grille générée */}
+                {isHandMade && (
+                  <Button variant="outline" size="sm" onClick={replayTutorial}>
+                    Revoir le tutoriel
                   </Button>
-                  <Button variant="outline" disabled={isExporting} onClick={() => requestPdf(false)}>
-                    PDF sans la solution
-                  </Button>
-                </div>
-                <p className="text-sm text-attenue">
-                  Avec la solution : la grille en page 1, la solution en page 2.
-                </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="-ml-2"
-                  onClick={() => (isDraft ? setAccountAsk("fichier") : exportJson(data.name, content, definitions))}
-                >
-                  <Download className="mr-1 h-4 w-4" />
-                  Fichier de travail
+                )}
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/creer-des-mots-fleches" target="_blank" rel="noopener">
+                    Lire le guide
+                  </Link>
                 </Button>
-                <p className="text-xs text-muted-foreground">
-                  Le fichier de travail garde la grille et ses définitions, pour les archiver ou les
-                  reprendre ailleurs.
-                </p>
               </div>
-              {/* Partager pour faire jouer en ligne (lot 5) : avec un compte, la grille voyage dans le lien */}
-              {!isCrossword && (
-                <div className="space-y-3 rounded-[20px] border-[1.5px] border-trait p-5">
-                  <h2 className="text-[17px] font-bold">Partager pour la faire jouer</h2>
-                  {isDraft ? (
+            )}
+            {mode === "lettres" && (
+              <>
+                {/* Étape 1, toujours en vue : les deux chemins (recette, 11/12) */}
+                <div className="space-y-3 rounded-[20px] border-[1.5px] border-encre p-5">
+                  {isEmptyGrid ? (
                     <>
-                      <p className="text-sm text-attenue">
-                        Un lien à envoyer : on joue ta grille en ligne, sans rien installer. Le partage demande un
-                        compte gratuit.
-                      </p>
-                      <Button asChild size="sm" variant="outline">
-                        <AuthLink page="/register">Créer un compte gratuit</AuthLink>
-                      </Button>
+                      <h2 className="text-[19px] font-bold">Écris ton premier mot</h2>
+                      <p className="text-[16px]">Clique une case de la grille et tape : les suggestions suivent.</p>
                     </>
-                  ) : missing > 0 || unfinished.length > 0 ? (
-                    <p className="text-sm text-attenue">
-                      Pour la faire jouer, il faut une grille finie : toutes les lettres, et une définition par mot.
-                    </p>
-                  ) : playLink ? (
+                  ) : fillPercent < 100 ? (
+                    // Grille entamée : « Ta grille te plaît ? » venait trop tôt, à 14 % (vérification du 19/12/2026)
                     <>
-                      <p className="text-sm text-attenue">
-                        Le lien est copié. Ta grille est enregistrée dans le lien lui-même.
+                      <h2 className="text-[19px] font-bold">Continue ta grille</h2>
+                      <p className="text-[16px]">
+                        Clique une case et tape, ou clique un mot pour voir ce qui entre. Les définitions peuvent
+                        attendre que la grille soit pleine.
                       </p>
-                      <div className="flex flex-wrap gap-2">
-                        <Button size="sm" onClick={() => void navigator.clipboard.writeText(playLink).then(() => toast.success("Lien copié."), () => toast.error("Le lien n'a pas pu être copié : sélectionne-le et copie-le à la main."))}>
-                          Copier le lien
-                        </Button>
-                        <Button asChild size="sm" variant="outline">
-                          <a href={`mailto:?subject=${encodeURIComponent(data.name)}&body=${encodeURIComponent(playLink)}`}>E-mail</a>
-                        </Button>
-                        <Button asChild size="sm" variant="outline">
-                          <a href={`sms:?&body=${encodeURIComponent(playLink)}`}>SMS</a>
-                        </Button>
-                        <Button asChild size="sm" variant="ghost">
-                          <a href={playLink} target="_blank" rel="noopener noreferrer">L&apos;essayer</a>
-                        </Button>
-                      </div>
+                      <Button variant="outline" className="w-full sm:w-auto" onClick={() => setMode("definitions")}>
+                        Écrire déjà les définitions
+                        <ArrowRight className="size-4" aria-hidden />
+                      </Button>
                     </>
                   ) : (
                     <>
-                      <p className="text-sm text-attenue">Un lien à envoyer : on joue ta grille en ligne, sans compte.</p>
-                      <Button size="sm" onClick={() => void makePlayLink()}>
-                        Créer le lien à partager
+                      <h2 className="text-[19px] font-bold">Ta grille te plaît ?</h2>
+                      <Button className="w-full sm:w-auto" onClick={() => setMode("definitions")}>
+                        Oui, écrire les définitions
+                        <ArrowRight className="size-4" aria-hidden />
                       </Button>
+                      <p className="text-[16px]">
+                        <strong>Sinon</strong>, clique un mot pour le remplacer, ou tape tes lettres.
+                      </p>
                     </>
                   )}
+                  {/* La case choisie : en faire une case définition, ou l'inverse, d'un vrai bouton */}
+                  {cursorCell && (
+                    <div className="flex flex-wrap items-center gap-2 border-t border-trait pt-3">
+                      <span className="text-sm text-attenue">
+                        Case colonne {cursorCell.x + 1}, ligne {cursorCell.y + 1} :
+                      </span>
+                      {cursorCell.is_black ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void toggleBlock({ x: cursorCell.x, y: cursorCell.y, is_black: false })}
+                        >
+                          {isCrossword ? "En faire une case blanche" : "En faire une case lettre"}
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          className="bg-jaune text-encre hover:bg-jaune-vif"
+                          onClick={() => void makeBlock(cursorCell)}
+                        >
+                          En faire une {blockName}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </div>
-              )}
-
-              {/* La mise en forme se règle ici, sous les yeux : c'est l'aperçu qui montre son effet */}
-              {isCrossword && (
+                <LetterPanel
+                  suggest={suggestWords}
+                  withDictionaries={!isDraft}
+                  word={currentWord}
+                  words={content.words}
+                  onReplace={replaceWord}
+                  onClear={clearWord}
+                  unknownWords={content.unknown_words ?? []}
+                  blockLabel={blockName}
+                />
+                <WordReview words={content.words} current={currentWord} onPick={pickWord} />
+                {/* Collé en bas du panneau : sous une liste de quarante mots, l'étape suivante se perdrait */}
+                <div className="sticky bottom-0 bg-background pb-1 pt-2">
+                  <Button size="lg" className="w-full" onClick={() => setMode("definitions")}>
+                    Passer aux définitions
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Button>
+                  <p className="mt-1.5 text-center text-sm text-attenue">
+                    Tu peux y passer avant la fin, et revenir remplir quand tu veux.
+                  </p>
+                </div>
+              </>
+            )}
+  
+            {mode === "definitions" && isCrossword && (
+              <>
+                <CrosswordDefinitions
+                  words={content.words}
+                  definitions={definitions}
+                  selected={selected}
+                  onSelect={setSelected}
+                  onChange={(key, value) => setDefinitions((state) => ({ ...state, [key]: value }))}
+                  onBlur={flush}
+                  onNext={() => move(1)}
+                  renderHelp={(entry) => definitionHelp(entry.text, entry.key, definitions[entry.key] ?? "")}
+                />
+                <div className="sticky bottom-0 bg-background pb-1 pt-2">
+                  <Button
+                    className="w-full"
+                    variant={missing === 0 ? "default" : "outline"}
+                    onClick={() => setMode("apercu")}
+                  >
+                    Voir la mise en page et exporter
+                    <ArrowRight className="ml-1 h-4 w-4" />
+                  </Button>
+                </div>
+              </>
+            )}
+  
+            {mode === "definitions" && !isCrossword && (
+              <>
+                <div className="rounded-[20px] bg-sauge p-5">
+                  {selectedClue ? (
+                    <>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="font-grille text-xl font-semibold tracking-wide">{selectedClue.text}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {selectedClue.direction === "across" ? "horizontal" : "vertical"} ·{" "}
+                          {selectedClue.text.length} lettres
+                        </p>
+                      </div>
+                      <Input
+                        ref={inputRef}
+                        aria-label={`Définition de ${selectedClue.text}`}
+                        autoFocus
+                        maxLength={120}
+                        className="mt-2"
+                        placeholder="Sa définition, telle qu'elle sera imprimée"
+                        value={current}
+                        onChange={(event) =>
+                          setDefinitions((state) => ({ ...state, [clueKey(selectedClue)]: event.target.value }))
+                        }
+                        onBlur={flush}
+                        onKeyDown={(event) => {
+                          if (event.key === "Tab" || event.key === "Enter") {
+                            event.preventDefault();
+                            move(event.key === "Tab" && event.shiftKey ? -1 : 1);
+                          }
+                        }}
+                      />
+                      <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+                        <span>
+                          <span className="pointer-coarse:hidden"><kbd className="rounded border px-1">Tab</kbd> ou </span>
+                          <kbd className="rounded border px-1">Entrée</kbd> : mot suivant
+                        </span>
+                        <span>{current.length}/120</span>
+                      </div>
+                      {definitionHelp(selectedClue.text, clueKey(selectedClue), current)}
+                      {overflows(selectedClue, current) && (
+                        <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-500">
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          Trop longue pour la case : la fin sera coupée à l&apos;impression.
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Aucun mot sélectionné. Choisis-en un dans la grille ou dans la liste.
+                    </p>
+                  )}
+                </div>
+  
+                <ul className="space-y-0.5 rounded-[20px] bg-sauge p-3">
+                  {clues.map((clue) => {
+                    const key = clueKey(clue);
+                    const text = definitions[key];
+                    return (
+                      <li key={key} data-clue-row={key}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelected(key);
+                            inputRef.current?.focus();
+                          }}
+                          className={`flex w-full items-baseline gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                            selected === key ? "bg-secondary" : ""
+                          }`}
+                        >
+                          <span className="w-24 shrink-0 font-grille font-semibold">{clue.text}</span>
+                          <span className={`truncate ${text ? "text-muted-foreground" : "text-destructive"}`}>
+                            {text || "à définir"}
+                          </span>
+                          {overflows(clue, text ?? "") && (
+                            <AlertTriangle className="ml-auto h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-500" />
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+  
+                <div className="sticky bottom-0 bg-background pb-1 pt-2">
+                  <Button
+                    className="w-full"
+                    variant={missing === 0 ? "default" : "outline"}
+                    onClick={() => setMode("apercu")}
+                  >
+                    Voir la mise en page et exporter
+                    <ArrowRight className="ml-1 h-4 w-4" />
+                  </Button>
+                </div>
+              </>
+            )}
+  
+            {mode === "apercu" && isCrossword && <CrosswordCluesPreview words={content.words} definitions={definitions} />}
+  
+            {mode === "apercu" && (
+              <>
+                <div className="space-y-3 rounded-[20px] bg-sauge p-5">
+                  <h2 className="text-[17px] font-bold">
+                    {missing > 0 || unfinished.length > 0 ? "Exporter ta grille" : "Ta grille est prête"}
+                  </h2>
+                  {(missing > 0 || unfinished.length > 0) && (
+                    <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-500">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      {missing > 0 && `${missing} définition${missing > 1 ? "s" : ""} à écrire`}
+                      {missing > 0 && unfinished.length > 0 && " · "}
+                      {unfinished.length > 0 && `${unfinished.length} mot${unfinished.length > 1 ? "s" : ""} inachevé${unfinished.length > 1 ? "s" : ""}`}
+                    </p>
+                  )}
+                  {tooLong.length > 0 && (
+                    <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-500">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      {tooLong.length} définition{tooLong.length > 1 ? "s" : ""} trop longue{tooLong.length > 1 ? "s" : ""} :
+                      coupée{tooLong.length > 1 ? "s" : ""} sur le PDF
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button disabled={isExporting} onClick={() => requestPdf(true)}>
+                      <FileText className="mr-1 h-4 w-4" />
+                      PDF avec la solution
+                    </Button>
+                    <Button variant="outline" disabled={isExporting} onClick={() => requestPdf(false)}>
+                      PDF sans la solution
+                    </Button>
+                  </div>
+                  <p className="text-sm text-attenue">
+                    Avec la solution : la grille en page 1, la solution en page 2.
+                  </p>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="-ml-2"
+                    onClick={() => (isDraft ? setAccountAsk("fichier") : exportJson(data.name, content, definitions))}
+                  >
+                    <Download className="mr-1 h-4 w-4" />
+                    Fichier de travail
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    Le fichier de travail garde la grille et ses définitions, pour les archiver ou les
+                    reprendre ailleurs.
+                  </p>
+                </div>
+                {/* Partager pour faire jouer en ligne (lot 5) : avec un compte, la grille voyage dans le lien */}
+                {!isCrossword && (
+                  <div className="space-y-3 rounded-[20px] border-[1.5px] border-trait p-5">
+                    <h2 className="text-[17px] font-bold">Partager pour la faire jouer</h2>
+                    {isDraft ? (
+                      <>
+                        <p className="text-sm text-attenue">
+                          Un lien à envoyer : on joue ta grille en ligne, sans rien installer. Le partage demande un
+                          compte gratuit.
+                        </p>
+                        <Button asChild size="sm" variant="outline">
+                          <AuthLink page="/register">Créer un compte gratuit</AuthLink>
+                        </Button>
+                      </>
+                    ) : missing > 0 || unfinished.length > 0 ? (
+                      <p className="text-sm text-attenue">
+                        Pour la faire jouer, il faut une grille finie : toutes les lettres, et une définition par mot.
+                      </p>
+                    ) : playLink ? (
+                      <>
+                        <p className="text-sm text-attenue">
+                          Le lien est copié. Ta grille est enregistrée dans le lien lui-même.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button size="sm" onClick={() => void navigator.clipboard.writeText(playLink).then(() => toast.success("Lien copié."), () => toast.error("Le lien n'a pas pu être copié : sélectionne-le et copie-le à la main."))}>
+                            Copier le lien
+                          </Button>
+                          <Button asChild size="sm" variant="outline">
+                            <a href={`mailto:?subject=${encodeURIComponent(data.name)}&body=${encodeURIComponent(playLink)}`}>E-mail</a>
+                          </Button>
+                          <Button asChild size="sm" variant="outline">
+                            <a href={`sms:?&body=${encodeURIComponent(playLink)}`}>SMS</a>
+                          </Button>
+                          <Button asChild size="sm" variant="ghost">
+                            <a href={playLink} target="_blank" rel="noopener noreferrer">L&apos;essayer</a>
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-sm text-attenue">Un lien à envoyer : on joue ta grille en ligne, sans compte.</p>
+                        <Button size="sm" onClick={() => void makePlayLink()}>
+                          Créer le lien à partager
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+  
+                {/* La mise en forme se règle ici, sous les yeux : c'est l'aperçu qui montre son effet */}
+                {isCrossword && (
+                  <div className="rounded-[20px] border-[1.5px] border-trait p-5">
+                    <h2 className="mb-3 text-[17px] font-bold">Mise en page</h2>
+                    <PdfStyleChoice value={pdfLook} onChange={setPdfLook} />
+                  </div>
+                )}
+                {!isCrossword && (
                 <div className="rounded-[20px] border-[1.5px] border-trait p-5">
                   <h2 className="mb-3 text-[17px] font-bold">Mise en page</h2>
                   <PdfStyleChoice value={pdfLook} onChange={setPdfLook} />
-                </div>
-              )}
-              {!isCrossword && (
-              <div className="rounded-[20px] border-[1.5px] border-trait p-5">
-                <h2 className="mb-3 text-[17px] font-bold">Mise en page</h2>
-                <PdfStyleChoice value={pdfLook} onChange={setPdfLook} />
-                <p className="mt-3 text-sm font-medium" id="format-pdf">Format</p>
-                <div role="radiogroup" aria-labelledby="format-pdf" className="mt-2 flex gap-2">
-                  {(["a3", "a4", "a5"] as const).map((format) => (
-                    <button
-                      key={format}
-                      type="button"
-                      role="radio"
-                      aria-checked={pageFormat === format}
-                      onClick={() => setPageFormat(format)}
-                      className={`h-9 rounded-full border-[1.5px] px-4 text-sm font-semibold ${
-                        pageFormat === format ? "border-encre bg-jaune" : "border-trait hover:border-encre"
-                      }`}
+                  <div className="mt-3">
+                    <PdfFormatChoice value={pageFormat} onChange={setPageFormat} />
+                  </div>
+                  <p className="mt-3 text-sm font-medium">Définitions</p>
+                  <div className="mt-2 flex gap-2">
+                    <Toggle
+                      variant="outline"
+                      pressed={bold}
+                      onPressedChange={changeBold}
+                      aria-label="Définitions en gras"
                     >
-                      {format.toUpperCase()}
-                    </button>
-                  ))}
+                      <Bold className="mr-1 h-4 w-4" />
+                      Gras
+                    </Toggle>
+                    <Toggle
+                      variant="outline"
+                      pressed={italic}
+                      onPressedChange={changeItalic}
+                      aria-label="Définitions en italique"
+                    >
+                      <Italic className="mr-1 h-4 w-4" />
+                      Italique
+                    </Toggle>
+                  </div>
+                  <p className="mt-2 text-xs text-attenue">
+                    Pour toutes les définitions, à l&apos;écran comme dans le PDF. Leur taille s&apos;ajuste toute
+                    seule à la case.
+                  </p>
                 </div>
-                <p className="mt-1.5 text-xs text-attenue">A3 pour l&apos;afficher, A5 pour la glisser dans une carte.</p>
-                <p className="mt-3 text-sm font-medium">Définitions</p>
-                <div className="mt-2 flex gap-2">
-                  <Toggle
-                    variant="outline"
-                    pressed={bold}
-                    onPressedChange={changeBold}
-                    aria-label="Définitions en gras"
-                  >
-                    <Bold className="mr-1 h-4 w-4" />
-                    Gras
-                  </Toggle>
-                  <Toggle
-                    variant="outline"
-                    pressed={italic}
-                    onPressedChange={changeItalic}
-                    aria-label="Définitions en italique"
-                  >
-                    <Italic className="mr-1 h-4 w-4" />
-                    Italique
-                  </Toggle>
-                </div>
-                <p className="mt-2 text-xs text-attenue">
-                  Pour toutes les définitions, à l&apos;écran comme dans le PDF. Leur taille s&apos;ajuste toute
-                  seule à la case.
-                </p>
-              </div>
-              )}
-
-              {/* Pas de mot mystère en mots croisés (ADR 0039) */}
-              {!isCrossword && (
-              <MysteryPanel
-                edit={editGrid}
-                mystery={content.mystery}
-                onUpdated={applyMysteryGrid}
-                picking={
-                  pickNumber !== null && content.mystery
-                    ? { number: pickNumber, letter: pickLetter, candidates: mysteryPick.candidates.length }
-                    : null
-                }
-                onCancelPick={() => setPickNumber(null)}
+                )}
+  
+                {/* Pas de mot mystère en mots croisés (ADR 0039) */}
+                {!isCrossword && (
+                <MysteryPanel
+                  edit={editGrid}
+                  mystery={content.mystery}
+                  onUpdated={applyMysteryGrid}
+                  picking={
+                    pickNumber !== null && content.mystery
+                      ? { number: pickNumber, letter: pickLetter, candidates: mysteryPick.candidates.length }
+                      : null
+                  }
+                  onCancelPick={() => setPickNumber(null)}
+                />
+                )}
+  
+              </>
+            )}
+  
+            {/* Le bloc-notes : les idées viennent avant les définitions, et rarement en une fois */}
+            <div className="rounded-[20px] border-[1.5px] border-trait p-5">
+              <label htmlFor="notes" className="flex items-center gap-2 text-[17px] font-bold">
+                <NotebookPen className="size-4" aria-hidden />
+                Brouillon · notes personnelles
+              </label>
+              <textarea
+                id="notes"
+                rows={5}
+                maxLength={5000}
+                placeholder="Idées, mots à caser, thème, où tu en es…"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                onBlur={flush}
+                className="mt-3 w-full resize-y rounded-[14px] bg-sauge p-3 text-[16px]"
               />
-              )}
-
-            </>
-          )}
-
-          {/* Le bloc-notes : les idées viennent avant les définitions, et rarement en une fois */}
-          <div className="rounded-[20px] border-[1.5px] border-trait p-5">
-            <label htmlFor="notes" className="flex items-center gap-2 text-[17px] font-bold">
-              <NotebookPen className="size-4" aria-hidden />
-              Brouillon · notes personnelles
-            </label>
-            <textarea
-              id="notes"
-              rows={5}
-              maxLength={5000}
-              placeholder="Idées, mots à caser, thème, où tu en es…"
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              onBlur={flush}
-              className="mt-3 w-full resize-y rounded-[14px] bg-sauge p-3 text-[16px]"
-            />
-            <p className="mt-1 text-sm text-attenue">Gardé avec la grille, rien que pour toi.</p>
+              <p className="mt-1 text-sm text-attenue">Gardé avec la grille, rien que pour toi.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -2010,7 +2035,11 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
           }}
         >
           <DialogHeader>
-            <DialogTitle>La grille n&apos;est pas finie</DialogTitle>
+            <DialogTitle>
+              {missing > 0 || unfinished.length > 0
+                ? "La grille n'est pas finie"
+                : tooLong.length > 1 ? "Des définitions débordent" : "Une définition déborde"}
+            </DialogTitle>
             <DialogDescription>
               {missing > 0 &&
                 `${missing} définition${missing > 1 ? "s" : ""} sur ${clues.length} ${
@@ -2023,6 +2052,14 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
               {missing > 0 && unfinished.length > 0 && " "}
               {unfinished.length > 0 &&
                 `${unfinished.length} mot${unfinished.length > 1 ? "s ont" : " a"} encore des cases sans lettre.`}
+              {(missing > 0 || unfinished.length > 0) && tooLong.length > 0 && " "}
+              {tooLong.length > 0 &&
+                `${tooLong.length > 1 ? `${tooLong.length} définitions sont trop longues` : "Une définition est trop longue"} pour sa case (${tooLong
+                  .slice(0, 4)
+                  .map((clue) => clue.text)
+                  .join(", ")}${tooLong.length > 4 ? "…" : ""}) : ${
+                  tooLong.length > 1 ? "elles seront coupées" : "elle sera coupée"
+                } sur le PDF.`}
             </DialogDescription>
             {/* Mots croisés : les mots à définir, nommés, pour aller les écrire (choix de l'auteur du 08/12/2026) */}
             {isCrossword && withoutDefinition.length > 0 && (
@@ -2048,6 +2085,8 @@ export function GridEditor({ gridId, draftId = null }: { gridId: number | null; 
             </Button>
             {missing > 0 ? (
               <Button onClick={goToMissing}>Compléter les définitions</Button>
+            ) : unfinished.length === 0 ? (
+              <Button onClick={goToTooLong}>{tooLong.length > 1 ? "Les raccourcir" : "La raccourcir"}</Button>
             ) : (
               <Button
                 onClick={() => {

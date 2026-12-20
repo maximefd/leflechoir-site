@@ -66,6 +66,9 @@ async function asAdmin(page: Page, baseURL: string | undefined, server: unknown 
   await page.route("**/api/admin/contact", (route) => route.fulfill({ json: inbox }));
   await page.route("**/api/admin/api", (route) => route.fulfill({ json: api }));
   await page.route("**/api/admin/moi", (route) => route.fulfill({ json: { admin: true } }));
+  // Jouer lit les réussites du compte : sans cette réponse, la vraie API (si elle accepte l'origine du site)
+  // répond 401 à la fausse session, qui se déconnecte au hasard pendant le parcours
+  await page.route("**/api/reussites", (route) => route.fulfill({ json: { reussites: {} } }));
   await page.route("**/api/admin/tableau?*", (route) => {
     const days = Number(new URL(route.request().url()).searchParams.get("jours"));
     return route.fulfill({ json: { ...tableau, days } });

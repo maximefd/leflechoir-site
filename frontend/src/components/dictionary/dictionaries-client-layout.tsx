@@ -17,6 +17,7 @@ import {
   activerDictionnaire,
   ajouterMot,
   creerDictionnaire,
+  LETTRES_MAX_GRILLE,
   lettres,
   listerDictionnaires,
   listerMots,
@@ -354,7 +355,14 @@ function PageDictionnaire({ id }: { id: number }) {
   const ajout = useMutation({
     mutationFn: () => ajouterMot(id, mot.trim(), definition.trim()),
     onSuccess: async (nouveau) => {
-      toast.success(`« ${nouveau.mot_affiche} » est dans « ${dico?.name ?? "ton dictionnaire"} ».`);
+      // Un mot plus long que la plus grande grille est gardé (la recherche par motif s'en sert), mais on le dit
+      if (lettres(nouveau.mot_affiche) > LETTRES_MAX_GRILLE) {
+        toast.warning(
+          `« ${nouveau.mot_affiche} » est dans « ${dico?.name ?? "ton dictionnaire"} », mais avec ${lettres(nouveau.mot_affiche)} lettres, il n'entre dans aucune grille (${LETTRES_MAX_GRILLE} cases au plus).`,
+        );
+      } else {
+        toast.success(`« ${nouveau.mot_affiche} » est dans « ${dico?.name ?? "ton dictionnaire"} ».`);
+      }
       setMot("");
       setDefinition("");
       await rafraichir();
@@ -517,7 +525,13 @@ function PageDictionnaire({ id }: { id: number }) {
                     <span className={`col-span-2 row-start-2 text-[16px] sm:col-span-1 sm:row-start-auto ${m.definition ? "" : "text-attenue"}`}>
                       {m.definition || "Pas de définition"}
                     </span>
-                    <span className="hidden text-[14px] text-attenue sm:block">{lettres(m.mot_affiche)} lettres</span>
+                    {lettres(m.mot_affiche) > LETTRES_MAX_GRILLE ? (
+                      <span className="col-span-2 row-start-3 text-[14px] text-[#b45309] sm:col-span-1 sm:row-start-auto">
+                        {lettres(m.mot_affiche)} lettres : trop long pour une grille
+                      </span>
+                    ) : (
+                      <span className="hidden text-[14px] text-attenue sm:block">{lettres(m.mot_affiche)} lettres</span>
+                    )}
                     <button
                       type="button"
                       aria-label={`Retirer ${m.mot_affiche}`}

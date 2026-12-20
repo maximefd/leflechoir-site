@@ -147,6 +147,11 @@ test("écrire les définitions d'une grille, puis l'exporter", async ({ page }) 
     "Une définition beaucoup trop longue pour tenir dans une demi-case de grille",
   );
   await expect(page.getByText(/Trop longue pour la case/)).toBeVisible();
+  // … et rappelée à l'export, qui la couperait sinon en silence (vérification du 19/12/2026)
+  await page.getByRole("button", { name: "PDF + solution" }).click();
+  await expect(page.getByRole("dialog", { name: "Une définition déborde" })).toContainText("elle sera coupée");
+  await page.getByRole("button", { name: "La raccourcir" }).click();
+  await expect(page.getByLabel("Définition de ILE")).toBeFocused();
   await page.getByLabel("Définition de ILE").fill("Terre entourée d'eau");
   await expect(page.getByText(/Trop longue pour la case/)).toHaveCount(0);
 

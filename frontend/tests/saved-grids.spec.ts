@@ -84,5 +84,5 @@ test("une grille générée se conserve et se retrouve", async ({ page }) => {
   await expect(saved).toBeVisible();
 
   await saved.getByRole("button", { name: /^Supprimer / }).click();
-  await expect(page.getByText(/Aucune grille conservée|Aucune grille ne correspond/)).toBeVisible();
+  await expect(page.getByText(/Aucune grille rangée ici|Aucune grille ne correspond/)).toBeVisible();
 });

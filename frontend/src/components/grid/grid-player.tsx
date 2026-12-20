@@ -67,6 +67,23 @@ export function GridPlayer({ spec, title, onSolved, fin, encore }: {
   const [askJoker, setAskJoker] = useState(false);
   const [jokers, setJokers] = useState(0);
   const [peekLeft, setPeekLeft] = useState<number | null>(null); // secondes restantes du coup d'œil
+  // Sur un écran très étroit (320 px), la grille garde 56 à 64 px par case et défile de côté : on le dit tant que la
+  // dernière colonne n'a pas été vue, sinon on ne la soupçonne pas (vérification du 19/12/2026)
+  const defile = useRef<HTMLDivElement>(null);
+  const [resteACote, setResteACote] = useState(false);
+  useEffect(() => {
+    const boite = defile.current;
+    if (!boite) return;
+    const mesurer = () => setResteACote(boite.scrollLeft + boite.clientWidth < boite.scrollWidth - 8);
+    mesurer();
+    boite.addEventListener("scroll", mesurer, { passive: true });
+    const observateur = new ResizeObserver(mesurer);
+    observateur.observe(boite);
+    return () => {
+      boite.removeEventListener("scroll", mesurer);
+      observateur.disconnect();
+    };
+  }, []);
 
   // L'horloge : discrète, elle démarre à la première lettre et s'arrête sur une grille juste ou révélée
   const [running, setRunning] = useState(false);
@@ -314,7 +331,12 @@ export function GridPlayer({ spec, title, onSolved, fin, encore }: {
             la seule borne. En dessous de 64 px par case, les définitions ne se lisent plus : sur un écran étroit, la grille garde cette
             taille et défile de côté. Les grilles de 6 colonnes (format téléphone) descendent à 56 px : elles tiennent
             sans défiler de 375 à 430 px de large, et leurs définitions se lisent aussi en clair dessous */}
-        <div className={`-mx-4 mt-3 overflow-x-auto px-4 lg:mx-0 lg:px-0 ${peeking ? "pointer-events-none" : ""}`}>
+        {resteACote && (
+          <p className="mt-3 text-right text-sm text-attenue" data-testid="grille-defile">
+            La grille continue à droite : fais-la glisser →
+          </p>
+        )}
+        <div ref={defile} className={`-mx-4 mt-3 overflow-x-auto px-4 lg:mx-0 lg:px-0 ${peeking ? "pointer-events-none" : ""}`}>
           <div
             className="relative mx-auto min-w-[var(--largeur-mini)] max-w-[min(48rem,calc((100svh-6rem)*var(--proportion)))] md:max-w-[min(48rem,calc((100svh-8rem)*var(--proportion)))] lg:min-w-0"
             style={

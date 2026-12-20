@@ -4,7 +4,7 @@ import { privatePage } from "@/lib/seo";
 
 export const metadata: Metadata = privatePage({
   title: "Mes grilles",
-  description: "Les grilles de mots fléchés que tu as conservées, telles qu'elles ont été produites.",
+  description: "Les grilles de mots fléchés que tu as générées ou faites à la main, avec tes corrections et tes définitions.",
 });
 
 export default function SavedGridsPage() {

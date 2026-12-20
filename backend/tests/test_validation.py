@@ -42,6 +42,15 @@ def test_non_json_body_is_rejected(client):
     assert "JSON" in body["error"]
 
 
+@pytest.mark.parametrize("path", ["/api/drafts/blank", "/api/grids/geometry", "/api/auth/login"])
+def test_deeply_nested_json_is_rejected_not_a_server_error(client, path):
+    """Un millier de crochets imbriqués fait lever `RecursionError` au décodeur : 400, jamais 500 (19/12/2026)."""
+    body = "[" * 5000 + "]" * 5000
+    response = client.post(path, data=body, content_type="application/json")
+    assert response.status_code == 400, response.get_data(as_text=True)[:200]
+    assert response.get_json()["reason"] == "invalid_request"
+
+
 def test_email_is_case_insensitive(client):
     email = f"Marie.Curie.{unique_email()}".replace("@exemple.fr", "@Exemple.FR")
     register(client, email)
@@ -85,6 +94,14 @@ def test_word_validation(client, body):
     headers = auth_headers(client)
     dict_id = default_dictionary_id(client, headers)
     assert_rejected(send(client, "post", f"/api/dictionaries/{dict_id}/words", body, headers))
+
+
+def test_word_with_a_digit_says_what_is_allowed(client):
+    """Le message dit ce qu'un mot peut contenir, pas « « mot » contient des caractères non autorisés »."""
+    headers = auth_headers(client)
+    dict_id = default_dictionary_id(client, headers)
+    body = assert_rejected(send(client, "post", f"/api/dictionaries/{dict_id}/words", {"mot": "abc123"}, headers))
+    assert body["error"].startswith("Un mot ne prend que des lettres")
 
 
 @pytest.mark.parametrize("mot", ["porte-clé", "aujourd'hui", "Œuvre", "pomme de terre"])

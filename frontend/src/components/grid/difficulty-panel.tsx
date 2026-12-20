@@ -103,7 +103,12 @@ export function FitNotice({ fit }: { fit: Pick<Difficulty, "impossible"> }) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted-foreground">Agrandis la grille, ou raccourcis-les.</p>
+      {/* Le message de l'API dit déjà « Agrandis-la » : ne pas le redire juste dessous (vérification du 19/12/2026) */}
+      <p className="text-xs text-muted-foreground">
+        {fit.impossible.every((item) => /Agrandis/.test(item.problem))
+          ? `Ou raccourcis-${fit.impossible.length > 1 ? "les" : "le"}.`
+          : "Agrandis la grille, ou raccourcis-les."}
+      </p>
     </div>
   );
 }

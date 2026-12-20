@@ -3,18 +3,20 @@
  *
  * La règle, en deux parties :
  *
- * 1. **Au geste qui demande un compte** — imprimer ou télécharger le PDF, le fichier de travail, ouvrir « Mes
- *    grilles », commencer une deuxième grille en gardant la première. Le geste ne se fait pas ; l'invitation dit
- *    pourquoi. Elle revient à chaque geste de ce genre : c'est le visiteur qui la demande.
- * 2. **Une fois, après un vrai travail** — la grille remplie à moitié (`fill_ratio` ≥ 0,5) ou une première définition
- *    écrite. Fermée, elle ne revient plus pour ce brouillon (le refus est gardé avec lui, `promptDismissed`).
+ * 1. **Au geste qui demande un compte** — télécharger le fichier de travail. Le geste ne se fait pas ; l'invitation
+ *    dit pourquoi. Elle revient à chaque geste de ce genre : c'est le visiteur qui la demande. Le PDF se fait sans
+ *    compte, « Mes grilles » liste les grilles de l'appareil et en garde plusieurs (ADR 0041) : ces gestes-là
+ *    n'invitent plus (vérification du 19/12/2026).
+ * 2. **Une fois, après un vrai travail** — la moitié de la grille remplie par le visiteur (`fill_ratio` gagné depuis
+ *    la création ≥ 0,5) ou une première définition écrite. Une grille venue de Générer arrive pleine : seule une
+ *    définition compte alors (vérification du 19/12/2026 : l'invitation s'ouvrait dès l'arrivée). Fermée, elle ne revient plus pour ce brouillon (le refus est gardé avec lui, `promptDismissed`).
  *
  * Jamais à l'ouverture d'une grille vide : on laisse d'abord essayer. Module pur, sans React ni stockage : la règle se
  * lit et se teste ici.
  */
 
 /** Les gestes qui demandent un compte. */
-export type AccountAction = "pdf" | "fichier" | "mes-grilles" | "autre-grille";
+export type AccountAction = "fichier";
 
 /** Pourquoi l'invitation s'affiche : un geste, ou le travail déjà fait. */
 export type AccountReason = AccountAction | "travail";
@@ -27,10 +29,12 @@ export type DraftProgress = {
   fillRatio: number;
   /** Définitions écrites (non vides). */
   definitions: number;
+  /** Le remplissage de départ (`startFill` du brouillon) : ce que le moteur ou le layout avait déjà posé. */
+  startFill?: number;
 };
 
-export function meaningfulWork({ fillRatio, definitions }: DraftProgress): boolean {
-  return fillRatio >= FILL_THRESHOLD || definitions > 0;
+export function meaningfulWork({ fillRatio, definitions, startFill = 0 }: DraftProgress): boolean {
+  return fillRatio - startFill >= FILL_THRESHOLD || definitions > 0;
 }
 
 /** L'invitation « après un vrai travail » : seulement si le travail est là et qu'elle n'a pas déjà été fermée. */
@@ -40,10 +44,7 @@ export function askAfterWork(progress: DraftProgress, dismissed: boolean): boole
 
 /** Ce que dit l'invitation, selon ce qui l'amène. */
 export const ACCOUNT_MESSAGES: Record<AccountReason, string> = {
-  pdf: "Le PDF de ta grille demande un compte gratuit.",
   fichier: "Le fichier de travail demande un compte gratuit.",
-  "mes-grilles": "« Mes grilles » range tes grilles dans ton compte gratuit.",
-  "autre-grille": "Pour garder plusieurs grilles, il faut un compte gratuit.",
   travail: "Ta grille avance bien ! Pour ne pas la perdre, range-la dans un compte gratuit.",
 };
 

@@ -16,8 +16,8 @@ import {
 import { GridSvg } from "@/components/grid/grid-svg";
 import type { GridData } from "@/components/grid/grid-display";
 import { useAuth } from "@/contexts/auth-context";
-import { definitionFillOf, exportPdf } from "@/lib/grid-export";
-import { PdfStyleChoice, usePdfLook } from "@/components/grid/pdf-style-choice";
+import { definitionFillOf, exportPdf, type PageFormat } from "@/lib/grid-export";
+import { PdfFormatChoice, PdfStyleChoice, usePdfLook } from "@/components/grid/pdf-style-choice";
 import { PdfPagePreview } from "@/components/grid/pdf-page-preview";
 import { AuthLink } from "@/components/auth/auth-link";
 
@@ -35,6 +35,7 @@ export function PrintGrid({ grid }: { grid: GridData }) {
   const blankRef = useRef<HTMLDivElement>(null);
   const solutionRef = useRef<HTMLDivElement>(null);
   const [pdfLook, setPdfLook] = usePdfLook();
+  const [pageFormat, setPageFormat] = useState<PageFormat>("a4");
 
   const sousTitre = `Mots fléchés · ${grid.width} × ${grid.height} cases`;
   const print = async () => {
@@ -43,7 +44,7 @@ export function PrintGrid({ grid }: { grid: GridData }) {
     if (!blank) return;
     setPrinting(true);
     try {
-      await exportPdf(TITRE, blank, solutionRef.current?.querySelector("svg") ?? null, "a4", sousTitre, pdfLook);
+      await exportPdf(TITRE, blank, solutionRef.current?.querySelector("svg") ?? null, pageFormat, sousTitre, pdfLook);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "L'impression a échoué.");
     } finally {
@@ -74,11 +75,12 @@ export function PrintGrid({ grid }: { grid: GridData }) {
           {/* Le style et la teinte se choisissent au moment d'imprimer, la page en vignette à côté ; le dernier choix est
             gardé sur l'appareil */}
           <div className="flex items-start gap-4">
-            <PdfPagePreview format="a4" look={pdfLook} title={TITRE} subtitle={sousTitre} className="w-28 flex-none sm:w-32">
+            <PdfPagePreview format={pageFormat} look={pdfLook} title={TITRE} subtitle={sousTitre} className="w-28 flex-none sm:w-32">
               <GridSvg grid={grid} variant="vierge" definitionFill={definitionFillOf(pdfLook)} />
             </PdfPagePreview>
             <PdfStyleChoice value={pdfLook} onChange={setPdfLook} />
           </div>
+          <PdfFormatChoice value={pageFormat} onChange={setPageFormat} />
           {!isAuthenticated && (
             <div className="text-sm">
               <p>Avec un <strong>compte gratuit</strong>, en plus :</p>

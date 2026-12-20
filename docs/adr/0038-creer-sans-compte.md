@@ -54,6 +54,10 @@
 - **Une fois, après un vrai travail** : la grille remplie à moitié (`fill_ratio` ≥ 0,5) ou une première définition
   écrite. Fermée (ou fermée après un geste), elle ne revient plus pour ce brouillon (`promptDismissed`).
 - **Jamais à l'ouverture** d'une grille vide.
+- *Révision du 20/12/2026* (vérification de la recette, choix de l'auteur) : depuis l'ADR 0041 (PDF sans compte,
+  plusieurs grilles sur l'appareil, « Mes grilles » qui les liste), seul le fichier de travail reste un geste qui
+  demande un compte. Le « vrai travail » se mesure depuis la création du brouillon (`startFill`) : une grille venue
+  de Générer arrive pleine, et n'ouvre plus l'invitation dès l'arrivée.
 
 ### Ce qui reste réservé aux comptes, et pourquoi
 
