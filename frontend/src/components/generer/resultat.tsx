@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Flag } from "lucide-react";
+import { ArrowRight, Flag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GridSvg, type GridVariant } from "@/components/grid/grid-svg";
 import type { GridData, PlacedWord } from "@/components/grid/grid-display";
@@ -113,12 +113,29 @@ export function ResultatGrille({ grid, onEcrire, children }: { grid: GridData; o
 const PREMIERS = 6;
 
 /** Un mot de la grille et son sens (Wiktionnaire), en Archivo Narrow comme la grille. */
-function Mot({ word, sens, signaler }: { word: PlacedWord; sens: ReturnType<typeof useSensDesMots>; signaler?: boolean }) {
+/** Écarter un mot des prochaines grilles (accès VIP seulement) : `ecarte` s'il l'est déjà. */
+type Ecarter = { ecarte: boolean; onEcarter: () => void };
+
+function Mot({ word, sens, signaler, ecarter }: {
+  word: PlacedWord; sens: ReturnType<typeof useSensDesMots>; signaler?: boolean; ecarter?: Ecarter;
+}) {
   return (
     <li className="border-t border-trait py-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-grille text-lg font-bold tracking-[0.08em]">{word.text}</span>
-        {signaler && <SuggestWord word={word.text} kind="remove" source="grid" />}
+        <span className={cn("font-grille text-lg font-bold tracking-[0.08em]", ecarter?.ecarte && "text-attenue line-through")}>
+          {word.text}
+        </span>
+        <span className="flex items-center gap-1">
+          {ecarter && (
+            <button type="button" onClick={ecarter.onEcarter} disabled={ecarter.ecarte}
+              aria-label={ecarter.ecarte ? `${word.text} est écarté` : `Ne plus proposer ${word.text}`}
+              title={ecarter.ecarte ? "Écarté des prochaines grilles" : "Ne plus proposer"}
+              className="rounded-full p-1.5 text-attenue hover:bg-muted hover:text-foreground disabled:opacity-40">
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+          {signaler && <SuggestWord word={word.text} kind="remove" source="grid" />}
+        </span>
       </div>
       <SensTexte word={word.text} sens={sens[word.text.toUpperCase()]} className="mt-0.5 text-[15px] text-attenue" />
     </li>
@@ -129,7 +146,15 @@ function Mot({ word, sens, signaler }: { word: PlacedWord; sens: ReturnType<type
  * Les mots de la grille, triés (maquettes B7) : tes mots obligatoires placés, tes mots souhaités placés, puis le
  * sens des autres mots (les six premiers, puis « Voir les N suivants »). Les souhaités sans place sont dits à la fin.
  */
-export function MotsDeLaGrille({ grid, unplaced = [] }: { grid: GridData; unplaced?: string[] }) {
+export function MotsDeLaGrille({ grid, unplaced = [], ecartes, onEcarter }: {
+  grid: GridData;
+  unplaced?: string[];
+  /** Accès VIP : les mots écartés des prochaines grilles, et la croix qui en écarte un de plus. */
+  ecartes?: string[];
+  onEcarter?: (mot: string) => void;
+}) {
+  const ecarter = (mot: string): Ecarter | undefined =>
+    onEcarter ? { ecarte: (ecartes ?? []).includes(mot.toUpperCase()), onEcarter: () => onEcarter(mot) } : undefined;
   const [tous, setTous] = useState(false);
   const sens = useSensDesMots(grid.words.map((word) => word.text));
   const obligatoires = grid.words.filter((word) => word.source === "must");
@@ -177,7 +202,9 @@ export function MotsDeLaGrille({ grid, unplaced = [] }: { grid: GridData; unplac
             Le sens des autres mots <span className="font-normal text-attenue">· {autres.length} mots</span>
           </h3>
           <ul className="mt-3 grid gap-x-7 sm:grid-cols-2">
-            {montres.map((word) => <Mot key={`${word.text}-${word.x}-${word.y}`} word={word} sens={sens} signaler />)}
+            {montres.map((word) => (
+              <Mot key={`${word.text}-${word.x}-${word.y}`} word={word} sens={sens} signaler ecarter={ecarter(word.text)} />
+            ))}
           </ul>
           {!tous && autres.length > PREMIERS && (
             <button type="button" onClick={() => setTous(true)} className="mt-3 text-[16px] font-semibold underline underline-offset-4">

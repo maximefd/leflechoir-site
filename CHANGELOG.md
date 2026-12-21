@@ -4,6 +4,14 @@ Toutes les évolutions notables du projet. Format inspiré de [Keep a Changelog]
 
 ## [Non publié]
 
+### Ajouté
+- **Mots écartés, accès VIP** (demande de l'auteur, 20/12/2026, en attendant la fonction pour tous) : sous une grille
+  générée, une croix à côté d'un mot l'écarte des prochaines générations, sans le retirer du dictionnaire ni le
+  signaler. La liste « Mots écartés » suit les réglages avancés, avec une croix pour réautoriser chaque mot ; elle
+  reste dans le navigateur jusqu'à ce qu'on la vide. Côté API, `advanced.excluded_words` (refusé sans réglages
+  avancés) ; côté moteur, un mot écarté n'est ni posé ni accepté aux croisements, sauf s'il est aussi souhaité ou
+  obligatoire.
+
 ### Modifié
 - **Plus de mot isolé dans les grilles** (demande de l'auteur, 20/12/2026) : un mot dont aucune lettre n'est croisée
   par un autre mot (un « QI » entouré de cases définitions) n'existe dans aucun des 39 layouts recopiés des magazines,

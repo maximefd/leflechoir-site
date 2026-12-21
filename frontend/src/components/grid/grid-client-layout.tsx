@@ -21,7 +21,7 @@ import { loadLastGrid, storeLastGrid } from "@/lib/last-grid";
 import { readPreparedLink, type PreparedLink } from "@/lib/grille-api";
 import { wordProblem } from "@/lib/mots-saisis";
 import { mysteryProblem, normalizeMystery } from "@/lib/mystery";
-import { corpsAvance, ReglagesAvances, reglagesIllisibles, useAccesAvance, useReglages } from "@/components/generer/reglages-avances";
+import { corpsAvance, MotsEcartes, ReglagesAvances, reglagesIllisibles, useAccesAvance, useMotsEcartes, useReglages } from "@/components/generer/reglages-avances";
 
 /** La grille est là, mais le mot mystère n'a pas pu y être écrit : il manque des lettres (#218). */
 type MysteryError = { error: string; reason: string; missing: string[] };
@@ -216,6 +216,7 @@ export function GridClientLayout() {
   const [mysteryError, setMysteryError] = useState<MysteryError | null>(null);
   // Réglages avancés : l'auteur connecté, ou tout le monde en local
   const [reglages, setReglages, resetReglages] = useReglages();
+  const motsEcartes = useMotsEcartes();
   const acces = useAccesAvance();
   const resultRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -443,7 +444,7 @@ export function GridClientLayout() {
               wish_words: wished,
               wish_dictionary_ids: dictionaryIds,
               ...(mysteryWord ? { mystery_word: mysteryWord } : {}),
-              ...(acces.actif ? corpsAvance(reglages) : {}),
+              ...(acces.actif ? corpsAvance(reglages, motsEcartes.ecartes) : {}),
             },
           },
           (event, payload) => {
@@ -639,6 +640,10 @@ export function GridClientLayout() {
               <ReglagesAvances value={reglages} onChange={setReglages} onReset={resetReglages} disabled={isGenerating}
                 maxBudget={acces.maxBudget} />
             )}
+            {acces.actif && (
+              <MotsEcartes ecartes={motsEcartes.ecartes} onReautoriser={motsEcartes.reautoriser}
+                onToutReautoriser={motsEcartes.toutReautoriser} disabled={isGenerating} />
+            )}
           </section>
 
           <div>
@@ -713,7 +718,8 @@ export function GridClientLayout() {
                   onRegenerate={() => formRef.current?.requestSubmit()}
                 />
               </ResultatGrille>
-              <MotsDeLaGrille grid={gridData} unplaced={unplaced} />
+              <MotsDeLaGrille grid={gridData} unplaced={unplaced}
+                {...(acces.actif ? { ecartes: motsEcartes.ecartes, onEcarter: motsEcartes.ecarter } : {})} />
             </div>
           ) : (
             !failure && <AvantLaGrille size={size} />

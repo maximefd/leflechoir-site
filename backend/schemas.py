@@ -241,6 +241,8 @@ class AdvancedGeneration(ApiModel):
     climb_share: Annotated[float, Field(ge=0, le=1)] | None = None
     # Candidats essayés par emplacement (None : réglage du solveur)
     max_candidates: Annotated[int, Field(ge=1, le=5000)] | None = None
+    # Mots écartés pendant une session de génération : ni posés ni acceptés aux croisements (dictionnaire intact)
+    excluded_words: Annotated[list[GridWord], Field(max_length=2000)] | None = None
 
 
 class GenerateRequest(ApiModel):

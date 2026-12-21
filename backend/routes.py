@@ -577,6 +577,8 @@ def prepare_generation(width, height, common_words, dela_trie, payload, wish_wor
     # Au plus GENERATION_ADVANCED_MAX_S : en production, au-delà, gunicorn couperait la génération
     if 'time_budget_s' in advanced:
         budget = min(advanced.pop('time_budget_s'), advanced_max_s())
+    if 'excluded_words' in advanced:
+        advanced['excluded_words'] = sorted({normalize_word(word) for word in advanced['excluded_words']})
     if not generated:
         # La réparation et le choix de géométrie ne valent que sur mesure (le catalogue garde ses mises en page)
         for name in ('repair', 'match_geometry', 'match_lengths'):

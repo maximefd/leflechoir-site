@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/auth-context";
 import { apiFetch } from "@/lib/api-client";
@@ -82,7 +83,7 @@ export function reglagesIllisibles(reglages: Reglages): string[] {
 }
 
 /** Ce que les réglages ajoutent au corps de `/api/grids/generate` (le reste du corps ne change pas). */
-export function corpsAvance(reglages: Reglages): Record<string, unknown> {
+export function corpsAvance(reglages: Reglages, ecartes: string[] = []): Record<string, unknown> {
   const advanced = Object.fromEntries(
     Object.entries({
       time_budget_s: nombre(reglages.time_budget_s),
@@ -92,6 +93,7 @@ export function corpsAvance(reglages: Reglages): Record<string, unknown> {
       match_lengths: nombre(reglages.match_lengths),
       climb_share: nombre(reglages.climb_share),
       max_candidates: nombre(reglages.max_candidates),
+      excluded_words: ecartes.length > 0 ? ecartes : undefined,
     }).filter(([, value]) => value !== undefined),
   );
   const seed = nombre(reglages.seed);
@@ -227,5 +229,78 @@ export function ReglagesAvances({
         </button>
       </div>
     </details>
+  );
+}
+
+const ECARTES_KEY = "mots-ecartes";
+
+/**
+ * Les mots écartés des prochaines grilles (accès VIP) : ni retirés du dictionnaire ni signalés, seulement plus
+ * proposés par le moteur, jusqu'à ce que l'auteur les réautorise. Gardés dans le navigateur, à part des réglages :
+ * « Revenir aux réglages du site » ne les efface pas.
+ */
+export function useMotsEcartes() {
+  const [ecartes, setEcartes] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(ECARTES_KEY) ?? "[]");
+      if (Array.isArray(stored)) setEcartes(stored.filter((mot): mot is string => typeof mot === "string"));
+    } catch {
+      // Liste illisible : aucune
+    }
+  }, []);
+  const change = (next: string[]) => {
+    setEcartes(next);
+    window.localStorage.setItem(ECARTES_KEY, JSON.stringify(next));
+  };
+  return {
+    ecartes,
+    ecarter: (mot: string) => {
+      const upper = mot.toUpperCase();
+      if (!ecartes.includes(upper)) change([...ecartes, upper].sort((a, b) => a.localeCompare(b, "fr")));
+    },
+    reautoriser: (mot: string) => change(ecartes.filter((ecarte) => ecarte !== mot)),
+    toutReautoriser: () => change([]),
+  };
+}
+
+/** La liste des mots écartés, chacun avec sa croix pour le réautoriser. */
+export function MotsEcartes({ ecartes, onReautoriser, onToutReautoriser, disabled }: {
+  ecartes: string[];
+  onReautoriser: (mot: string) => void;
+  onToutReautoriser: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="rounded-[20px] bg-background p-4">
+      <h3 className="text-[17px] font-bold">
+        Mots écartés <span className="font-normal text-attenue">· {ecartes.length}</span>
+      </h3>
+      {ecartes.length === 0 ? (
+        <p className="mt-2 text-sm text-attenue">
+          Aucun. Sous une grille, la croix à côté d&apos;un mot l&apos;écarte des prochaines générations, sans le retirer
+          du dictionnaire.
+        </p>
+      ) : (
+        <>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {ecartes.map((mot) => (
+              <li key={mot} className="flex items-center gap-1 rounded-full border border-trait py-1 pl-3 pr-1">
+                <span className="font-grille text-[15px] font-bold tracking-[0.06em]">{mot}</span>
+                <button type="button" onClick={() => onReautoriser(mot)} disabled={disabled}
+                  aria-label={`Réautoriser ${mot}`} title="Réautoriser"
+                  className="rounded-full p-1 hover:bg-muted">
+                  <X className="size-4" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={onToutReautoriser} disabled={disabled}
+            className="mt-3 text-sm underline underline-offset-4">
+            Tout réautoriser
+          </button>
+        </>
+      )}
+    </div>
   );
 }

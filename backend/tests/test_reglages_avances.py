@@ -108,3 +108,18 @@ def test_an_ordinary_account_keeps_the_dictionary_limits(grid_app, client, monke
 def test_the_author_has_no_dictionary_limit(grid_app, client, admin, monkeypatch):
     words, created = fill(client, admin, monkeypatch, grid_app)
     assert words == [201, 201, 201] and created == [201, 201]
+
+
+def test_the_author_excludes_words_from_the_next_grids(grid_app, client, admin):
+    first = generate(client, {"advanced": {"time_budget_s": 1}}, admin)
+    assert first.status_code == 200, first.get_json()
+    placed = sorted({word["text"] for word in first.get_json()["grid"]["words"]})
+    excluded = [placed[0].lower(), placed[-1]]
+    second = generate(client, {"advanced": {"time_budget_s": 1, "excluded_words": excluded}}, admin)
+    if second.status_code == 200:
+        assert not {placed[0], placed[-1]} & {word["text"] for word in second.get_json()["grid"]["words"]}
+
+
+def test_a_visitor_cannot_exclude_words(grid_app, client):
+    response = generate(client, {"advanced": {"excluded_words": ["MOT"]}})
+    assert response.status_code == 403 and response.get_json()["reason"] == "advanced_disabled"
